@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sic Bo - Casino</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: radial-gradient(ellipse at top, #0d1f3c 0%, #060e1a 100%);
+      color: #f0d060;
+      font-family: 'Georgia', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      padding: 18px 20px 14px;
+      background: linear-gradient(to bottom, #0a1628, transparent);
+      border-bottom: 1px solid #c9a22744;
+    }
+    .header h1 {
+      font-size: 2.4em;
+      color: #f0d060;
+      text-shadow: 0 0 24px #c9a227, 0 0 60px #c9a22766;
+      letter-spacing: 6px;
+    }
+    .header .subtitle {
+      font-size: 0.8em;
+      color: #c9a227aa;
+      letter-spacing: 3px;
+      margin-top: 4px;
+    }
+    .balance-display {
+      font-size: 1.1em;
+      color: #7fffb0;
+      margin-top: 8px;
+    }
+    .balance-display span {
+      font-weight: bold;
+      font-size: 1.2em;
+    }
+
+    /* ── Dice ── */
+    .dice-section {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 20px 8px;
+      gap: 24px;
+    }
+    .die {
+      width: 80px; height: 80px;
+      background: #fff;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      gap: 5px;
+      box-shadow: 0 6px 20px #0008, 0 0 0 2px #ccc;
+    }
+    .die.rolling {
+      animation: shake 0.85s ease-in-out;
+    }
+    @keyframes shake {
+      0%   { transform: rotate(0deg) scale(1); }
+      10%  { transform: rotate(-25deg) scale(1.05); }
+      25%  { transform: rotate(20deg) scale(0.95); }
+      40%  { transform: rotate(-15deg) scale(1.1); }
+      55%  { transform: rotate(25deg) scale(0.95); }
+      70%  { transform: rotate(-10deg) scale(1.05); }
+      85%  { transform: rotate(5deg) scale(1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .dot {
+      border-radius: 50%;
+      background: #1a1a1a;
+    }
+    .dot.empty { background: transparent; }
+
+    .dice-sum {
+      text-align: center;
+      font-size: 1.4em;
+      color: #f0d060;
+      min-height: 36px;
+      letter-spacing: 2px;
+      padding: 4px 0 12px;
+    }
+
+    /* ── Chips ── */
+    .chips-section {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 20px 12px;
+      flex-wrap: wrap;
+    }
+    .chips-label {
+      color: #c9a227;
+      font-size: 0.85em;
+      letter-spacing: 1px;
+    }
+    .chip {
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      border: 4px dashed rgba(255,255,255,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.78em;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+    .chip:hover   { transform: scale(1.1); }
+    .chip.selected { transform: scale(1.18); box-shadow: 0 0 16px currentColor, 0 0 4px white; }
+    .chip-1   { background:#c0c0c0; color:#222; border-color:#999; }
+    .chip-5   { background:#e74c3c; color:#fff; border-color:#c0392b; }
+    .chip-25  { background:#27ae60; color:#fff; border-color:#1e8449; }
+    .chip-100 { background:#2980b9; color:#fff; border-color:#1a6595; }
+    .chip-500 { background:#8e44ad; color:#fff; border-color:#6c3483; }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px 20px;
+      flex-wrap: wrap;
+    }
+    .roll-btn {
+      background: linear-gradient(to bottom, #e8bb2c, #a07800);
+      color: #0a1628;
+      border: none;
+      padding: 14px 44px;
+      font-size: 1.15em;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      letter-spacing: 2px;
+      box-shadow: 0 4px 12px #0006;
+      transition: all 0.18s;
+      font-family: inherit;
+    }
+    .roll-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px #c9a22755;
+    }
+    .roll-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .clear-btn {
+      background: transparent;
+      color: #f0d060;
+      border: 1px solid #f0d06077;
+      padding: 14px 28px;
+      font-size: 0.95em;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: inherit;
+    }
+    .clear-btn:hover { background: rgba(240,208,96,0.08); border-color: #f0d060; }
+
+    /* ── Bet Board ── */
+    .bet-board {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 10px 30px;
+    }
+    .section-label {
+      text-align: center;
+      color: #c9a227bb;
+      font-size: 0.68em;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin: 10px 0 4px;
+    }
+    .board-row {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 3px;
+    }
+
+    /* Generic cell */
+    .bet-cell {
+      flex: 1;
+      border-radius: 5px;
+      padding: 7px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: filter 0.15s, border-color 0.15s;
+      position: relative;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      border: 1px solid transparent;
+    }
+    .bet-cell:hover { filter: brightness(1.35); }
+    .bet-cell.active { border-color: #f0d060 !important; }
+
+    .bet-cell.winning {
+      animation: win-flash 0.45s ease-in-out 4;
+    }
+    @keyframes win-flash {
+      0%,100% {}
+      50% { filter: brightness(2.5); box-shadow: 0 0 22px #FFD700; }
+    }
+
+    .cell-label  { font-size: 0.88em; font-weight: bold; color: #f0d060; line-height: 1.2; }
+    .cell-payout { font-size: 0.62em; color: #aed6ae; margin-top: 2px; }
+
+    /* Chip-on-cell visual */
+    .chip-stack {
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: 3px dashed rgba(255,255,255,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.58em;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Cell colour variants */
+    .cell-bigsmall  { background:#1a0e00; border-color:#c9a22766; flex:2; }
+    .cell-total     { background:#0a2a1a; border-color:#16a08566; }
+    .cell-triple    { background:#1a0026; border-color:#8e44ad66; }
+    .cell-anytriple { background:#250033; border-color:#8e44ad; flex:1.4; }
+    .cell-double    { background:#001a10; border-color:#2ecc7166; }
+    .cell-combo     { background:#080820; border-color:#3498db66; }
+    .cell-single    { background:#1a1200; border-color:#e67e2266; flex:1.1; }
+
+    /* ── Overlay result ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 90;
+      display: none;
+    }
+    .overlay.show { display: block; }
+
+    .result-panel {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      background: linear-gradient(145deg, #0d1f3c, #050e1a);
+      border: 2px solid #c9a227;
+      border-radius: 18px;
+      padding: 32px 56px;
+      text-align: center;
+      z-index: 100;
+      opacity: 0;
+      transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.25s;
+      pointer-events: none;
+    }
+    .result-panel.show {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .result-dice-row {
+      font-size: 2em;
+      margin-bottom: 6px;
+    }
+    .result-sum-text {
+      font-size: 2.6em;
+      font-weight: bold;
+      color: #f0d060;
+    }
+    .result-tag {
+      font-size: 1em;
+      color: #c9a227;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .result-outcome {
+      font-size: 1.5em;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    .result-outcome.win  { color: #2ecc71; text-shadow: 0 0 14px #2ecc71; }
+    .result-outcome.lose { color: #e74c3c; }
+
+    /* ── History ── */
+    .history-section {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 20px 16px;
+      flex-wrap: wrap;
+      min-height: 44px;
+    }
+    .history-label { color:#c9a22788; font-size:0.7em; letter-spacing:2px; margin-right:4px; }
+    .hist-item {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72em;
+      font-weight: bold;
+      cursor: default;
+    }
+    .hist-big    { background:#c9a227; color:#000; }
+    .hist-small  { background:#2980b9; color:#fff; }
+    .hist-triple { background:#8e44ad; color:#fff; }
+
+    /* ── Responsive ── */
+    @media (max-width: 620px) {
+      .header h1 { font-size: 1.7em; }
+      .die { width: 62px; height: 62px; padding: 8px; gap: 4px; }
+      .bet-cell { min-height: 48px; }
+      .cell-label { font-size: 0.75em; }
+      .cell-payout { font-size: 0.55em; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>&#127922; SIC BO &#127922;</h1>
+  <div class="subtitle">Il Gioco dei Tre Dadi</div>
+  <div class="balance-display">Saldo: $<span id="balance">1000</span></div>
+</div>
+
+<!-- Dice -->
+<div class="dice-section">
+  <div class="die" id="die0"></div>
+  <div class="die" id="die1"></div>
+  <div class="die" id="die2"></div>
+</div>
+<div class="dice-sum" id="dice-sum"></div>
+
+<!-- Chip selector -->
+<div class="chips-section">
+  <span class="chips-label">FICHES &rarr;</span>
+  <div class="chip chip-1"   data-v="1"   onclick="selectChip(1)">$1</div>
+  <div class="chip chip-5"   data-v="5"   onclick="selectChip(5)">$5</div>
+  <div class="chip chip-25"  data-v="25"  onclick="selectChip(25)">$25</div>
+  <div class="chip chip-100" data-v="100" onclick="selectChip(100)">$100</div>
+  <div class="chip chip-500" data-v="500" onclick="selectChip(500)">$500</div>
+</div>
+
+<!-- Buttons -->
+<div class="controls">
+  <button class="clear-btn" onclick="clearBets()">&#10006; Cancella Scommesse</button>
+  <button class="roll-btn" id="roll-btn" onclick="rollDice()">&#127922; LANCIA I DADI</button>
+</div>
+
+<!-- Bet board (built by JS) -->
+<div class="bet-board" id="bet-board"></div>
+
+<!-- History -->
+<div class="history-section" id="history">
+  <span class="history-label">STORICO</span>
+</div>
+
+<!-- Result overlay -->
+<div class="overlay" id="overlay"></div>
+<div class="result-panel" id="result-panel">
+  <div class="result-dice-row" id="res-dice"></div>
+  <div class="result-sum-text" id="res-sum"></div>
+  <div class="result-tag"      id="res-tag"></div>
+  <div class="result-outcome"  id="res-outcome"></div>
+</div>
+
+<script>
+/* ────────────────────────────────────────────
+   Dot layout for each die face (1-indexed grid 1..9)
+   Grid:  1 2 3
+          4 5 6
+          7 8 9
+──────────────────────────────────────────── */
+const DOTS = {
+  1: [5],
+  2: [3, 7],
+  3: [3, 5, 7],
+  4: [1, 3, 7, 9],
+  5: [1, 3, 5, 7, 9],
+  6: [1, 3, 4, 6, 7, 9]
+};
+
+function renderDie(el, v) {
+  el.innerHTML = '';
+  const active = DOTS[v];
+  for (let i = 1; i <= 9; i++) {
+    const d = document.createElement('div');
+    d.className = active.includes(i) ? 'dot' : 'dot empty';
+    el.appendChild(d);
+  }
+}
+
+/* ────────────────────────────────────────────
+   Game state
+──────────────────────────────────────────── */
+const state = {
+  balance: 1000,
+  bets: {},
+  dice: [1, 2, 3],
+  rolling: false,
+  chip: 5
+};
+
+/* ────────────────────────────────────────────
+   Helpers
+──────────────────────────────────────────── */
+const dsum    = d => d[0] + d[1] + d[2];
+const isTrip  = d => d[0] === d[1] && d[1] === d[2];
+
+/* ────────────────────────────────────────────
+   All bet definitions
+──────────────────────────────────────────── */
+const BETS = {};
+
+// Big / Small
+BETS.big   = { payout: 1,  check: d => !isTrip(d) && dsum(d) >= 11 };
+BETS.small = { payout: 1,  check: d => !isTrip(d) && dsum(d) <= 10 };
+
+// Specific totals
+const TOTAL_PAY = { 4:60, 5:30, 6:17, 7:12, 8:8, 9:6, 10:6, 11:6, 12:6, 13:8, 14:12, 15:17, 16:30, 17:60 };
+for (let t = 4; t <= 17; t++) {
+  const n = t;
+  BETS[`tot${n}`] = { payout: TOTAL_PAY[n], check: d => dsum(d) === n };
+}
+
+// Specific triples
+for (let i = 1; i <= 6; i++) {
+  const n = i;
+  BETS[`trip${n}`] = { payout: 180, check: d => d[0] === n && d[1] === n && d[2] === n };
+}
+
+// Any triple
+BETS.anyTrip = { payout: 30, check: d => isTrip(d) };
+
+// Specific doubles
+for (let i = 1; i <= 6; i++) {
+  const n = i;
+  BETS[`dbl${n}`] = { payout: 10, check: d => d.filter(x => x === n).length >= 2 };
+}
+
+// Combinations (all 15 pairs of different numbers)
+const COMBOS = [];
+for (let a = 1; a <= 5; a++)
+  for (let b = a+1; b <= 6; b++)
+    COMBOS.push([a, b]);
+
+COMBOS.forEach(([a, b]) => {
+  BETS[`cmb${a}${b}`] = { payout: 5, check: d => d.includes(a) && d.includes(b) };
+});
+
+// Single die (variable payout)
+for (let i = 1; i <= 6; i++) {
+  const n = i;
+  BETS[`sng${n}`] = {
+    check: d => d.includes(n),
+    payoutFn: d => d.filter(x => x === n).length  // 1, 2 or 3
+  };
+}
+
+/* ────────────────────────────────────────────
+   Build DOM of the betting board
+──────────────────────────────────────────── */
+function buildBoard() {
+  const board = document.getElementById('bet-board');
+  board.innerHTML = '';
+
+  // Helper: create a single bet cell
+  function mkCell(id, labelHtml, payoutText, extraClass) {
+    const el = document.createElement('div');
+    el.className = `bet-cell ${extraClass}`;
+    el.id = `bc-${id}`;
+    el.innerHTML = `<div class="cell-label">${labelHtml}</div>
+                    <div class="cell-payout">${payoutText}</div>`;
+    el.onclick = () => placeBet(id);
+    return el;
+  }
+
+  function addLabel(text) {
+    const d = document.createElement('div');
+    d.className = 'section-label';
+    d.textContent = text;
+    board.appendChild(d);
+  }
+
+  function addRow(cells) {
+    const row = document.createElement('div');
+    row.className = 'board-row';
+    cells.forEach(c => row.appendChild(c));
+    board.appendChild(row);
+  }
+
+  // ── Big / Small ──
+  addLabel('Grande / Piccolo');
+  addRow([
+    mkCell('big',   'BIG<br><small style="font-size:.75em;letter-spacing:1px">11 ~ 17</small>', 'paga 1:1',  'cell-bigsmall'),
+    mkCell('small', 'SMALL<br><small style="font-size:.75em;letter-spacing:1px">4 ~ 10</small>', 'paga 1:1', 'cell-bigsmall')
+  ]);
+
+  // ── Specific totals ──
+  addLabel('Totale Esatto');
+  const totRow = document.createElement('div');
+  totRow.className = 'board-row';
+  for (let t = 4; t <= 17; t++)
+    totRow.appendChild(mkCell(`tot${t}`, `${t}`, `${TOTAL_PAY[t]}:1`, 'cell-total'));
+  board.appendChild(totRow);
+
+  // ── Triples ──
+  addLabel('Tris Specifico · Tris Qualsiasi');
+  const tripRow = document.createElement('div');
+  tripRow.className = 'board-row';
+  for (let i = 1; i <= 6; i++)
+    tripRow.appendChild(mkCell(`trip${i}`, `${i}-${i}-${i}`, '180:1', 'cell-triple'));
+  tripRow.appendChild(mkCell('anyTrip', 'TRIS<br>qualsiasi', '30:1', 'cell-anytriple'));
+  board.appendChild(tripRow);
+
+  // ── Doubles ──
+  addLabel('Doppio Specifico');
+  const dblRow = document.createElement('div');
+  dblRow.className = 'board-row';
+  for (let i = 1; i <= 6; i++)
+    dblRow.appendChild(mkCell(`dbl${i}`, `${i} : ${i}`, '10:1', 'cell-double'));
+  board.appendChild(dblRow);
+
+  // ── Combinations ──
+  addLabel('Combinazione (due valori diversi)');
+  const cRow1 = document.createElement('div');
+  cRow1.className = 'board-row';
+  const cRow2 = document.createElement('div');
+  cRow2.className = 'board-row';
+  COMBOS.forEach(([a, b], idx) => {
+    const cell = mkCell(`cmb${a}${b}`, `${a}+${b}`, '5:1', 'cell-combo');
+    (idx < 8 ? cRow1 : cRow2).appendChild(cell);
+  });
+  board.appendChild(cRow1);
+  board.appendChild(cRow2);
+
+  // ── Single die ──
+  addLabel('Dado Singolo');
+  const sngRow = document.createElement('div');
+  sngRow.className = 'board-row';
+  for (let i = 1; i <= 6; i++)
+    sngRow.appendChild(mkCell(`sng${i}`, `&#${9855 + i};  ${i}`, '1:1 · 2:1 · 3:1', 'cell-single'));
+  board.appendChild(sngRow);
+}
+
+/* ────────────────────────────────────────────
+   Chip selection
+──────────────────────────────────────────── */
+function selectChip(v) {
+  state.chip = v;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  document.querySelector(`.chip[data-v="${v}"]`).classList.add('selected');
+}
+
+/* ────────────────────────────────────────────
+   Place / clear bets
+──────────────────────────────────────────── */
+function placeBet(id) {
+  if (state.rolling) return;
+  if (state.chip > state.balance) { showToast('Saldo insufficiente!'); return; }
+  state.bets[id] = (state.bets[id] || 0) + state.chip;
+  state.balance -= state.chip;
+  refreshBalance();
+  refreshCell(id);
+}
+
+function clearBets() {
+  if (state.rolling) return;
+  for (const id in state.bets) state.balance += state.bets[id];
+  state.bets = {};
+  refreshBalance();
+  document.querySelectorAll('.bet-cell').forEach(el => {
+    el.classList.remove('active');
+    const cs = el.querySelector('.chip-stack');
+    if (cs) cs.remove();
+  });
+}
+
+function refreshCell(id) {
+  const el = document.getElementById(`bc-${id}`);
+  if (!el) return;
+  el.classList.add('active');
+  let cs = el.querySelector('.chip-stack');
+  if (!cs) {
+    cs = document.createElement('div');
+    cs.className = 'chip-stack';
+    el.appendChild(cs);
+  }
+  const amt = state.bets[id];
+  cs.style.background = chipColor(amt);
+  cs.style.color = amt >= 25 ? '#fff' : '#222';
+  cs.textContent = amt >= 1000 ? (amt/1000).toFixed(1)+'k' : amt;
+}
+
+function chipColor(v) {
+  if (v >= 500) return '#8e44ad';
+  if (v >= 100) return '#2980b9';
+  if (v >= 25)  return '#27ae60';
+  if (v >= 5)   return '#e74c3c';
+  return '#b0b0b0';
+}
+
+function refreshBalance() {
+  document.getElementById('balance').textContent = state.balance;
+}
+
+/* ────────────────────────────────────────────
+   Roll dice
+──────────────────────────────────────────── */
+function rollDice() {
+  if (state.rolling) return;
+  if (!Object.keys(state.bets).length) { showToast('Piazza almeno una scommessa!'); return; }
+  state.rolling = true;
+  document.getElementById('roll-btn').disabled = true;
+  document.getElementById('dice-sum').textContent = '';
+
+  const dies = [0,1,2].map(i => document.getElementById(`die${i}`));
+  dies.forEach(d => d.classList.add('rolling'));
+
+  // Animate random values during shake
+  let frames = 0;
+  const anim = setInterval(() => {
+    dies.forEach(d => renderDie(d, rnd6()));
+    if (++frames >= 16) clearInterval(anim);
+  }, 52);
+
+  setTimeout(() => {
+    dies.forEach(d => d.classList.remove('rolling'));
+    state.dice = [rnd6(), rnd6(), rnd6()];
+    state.dice.forEach((v, i) => renderDie(dies[i], v));
+    document.getElementById('dice-sum').textContent = `Totale: ${dsum(state.dice)}`;
+    setTimeout(resolveResults, 350);
+  }, 900);
+}
+
+function rnd6() { return Math.floor(Math.random() * 6) + 1; }
+
+/* ────────────────────────────────────────────
+   Resolve results
+──────────────────────────────────────────── */
+function resolveResults() {
+  const d = state.dice;
+  let totalReturn = 0;
+  const winners = [];
+
+  for (const id in state.bets) {
+    const bet  = BETS[id];
+    const stake = state.bets[id];
+    if (!bet) continue;
+
+    let profit = 0;
+    if (bet.payoutFn) {
+      if (bet.check(d)) profit = stake * bet.payoutFn(d);
+    } else {
+      if (bet.check(d)) profit = stake * bet.payout;
+    }
+
+    if (profit > 0) {
+      totalReturn += stake + profit;   // stake back + profit
+      winners.push(id);
+    }
+  }
+
+  state.balance += totalReturn;
+  refreshBalance();
+
+  winners.forEach(id => {
+    const el = document.getElementById(`bc-${id}`);
+    if (el) el.classList.add('winning');
+  });
+
+  showResult(d, totalReturn);
+  addHistory(d);
+
+  setTimeout(() => {
+    document.querySelectorAll('.winning').forEach(el => el.classList.remove('winning'));
+    hideResult();
+    state.bets = {};
+    document.querySelectorAll('.bet-cell').forEach(el => {
+      el.classList.remove('active');
+      const cs = el.querySelector('.chip-stack');
+      if (cs) cs.remove();
+    });
+    state.rolling = false;
+    document.getElementById('roll-btn').disabled = false;
+  }, 3600);
+}
+
+/* ────────────────────────────────────────────
+   Result panel
+──────────────────────────────────────────── */
+const DIE_EMOJI = ['', '⚀','⚁','⚂','⚃','⚄','⚅'];
+
+function showResult(d, totalReturn) {
+  const s = dsum(d);
+  let tag = isTrip(d) ? `TRIS DI ${d[0]}!` : (s >= 11 ? 'BIG' : 'SMALL');
+
+  document.getElementById('res-dice').textContent    = `${DIE_EMOJI[d[0]]} ${DIE_EMOJI[d[1]]} ${DIE_EMOJI[d[2]]}`;
+  document.getElementById('res-sum').textContent     = s;
+  document.getElementById('res-tag').textContent     = tag;
+
+  const oc = document.getElementById('res-outcome');
+  if (totalReturn > 0) {
+    oc.className = 'result-outcome win';
+    oc.textContent = `HAI VINTO $${totalReturn}!`;
+  } else {
+    oc.className = 'result-outcome lose';
+    oc.textContent = 'Nessuna vincita questa volta.';
+  }
+
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('result-panel').classList.add('show');
+}
+
+function hideResult() {
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('result-panel').classList.remove('show');
+}
+
+/* ────────────────────────────────────────────
+   History
+──────────────────────────────────────────── */
+function addHistory(d) {
+  const s = dsum(d);
+  const item = document.createElement('div');
+  item.className = 'hist-item ' + (isTrip(d) ? 'hist-triple' : s >= 11 ? 'hist-big' : 'hist-small');
+  item.title = isTrip(d) ? `Tris ${d[0]}` : `${s >= 11 ? 'Big' : 'Small'}: ${s}`;
+  item.textContent = s;
+
+  const hist = document.getElementById('history');
+  hist.insertBefore(item, hist.children[1]); // after the label
+  while (hist.children.length > 16) hist.removeChild(hist.lastChild);
+}
+
+/* ────────────────────────────────────────────
+   Minimal toast
+──────────────────────────────────────────── */
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = `position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+      background:#c9a227;color:#000;padding:10px 24px;border-radius:8px;font-weight:bold;
+      z-index:200;font-family:Georgia,serif;letter-spacing:1px;transition:opacity .4s`;
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._to);
+  t._to = setTimeout(() => (t.style.opacity = '0'), 2200);
+}
+
+/* ────────────────────────────────────────────
+   Init
+──────────────────────────────────────────── */
+buildBoard();
+[1,2,3].forEach(v => renderDie(document.getElementById(`die${v-1}`), v));
+selectChip(5);
+</script>
+</body>
+</html>
