@@ -1,779 +1,1717 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sic Bo - Casino</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NATO // ARCHIVIO STRATEGICO</title>
+<style>
+  /* ───────────────────────── RESET ───────────────────────── */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
-      background: radial-gradient(ellipse at top, #0d1f3c 0%, #060e1a 100%);
-      color: #f0d060;
-      font-family: 'Georgia', serif;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
+  :root {
+    --bg-0: #000503;
+    --bg-1: #02110a;
+    --bg-2: #04200f;
+    --green-0: #051a0d;
+    --green-1: #0a8a3b;
+    --green-2: #2cff7a;
+    --green-3: #7cff9f;
+    --green-glow: #00ff6644;
+    --amber: #ffb800;
+    --red: #ff2a2a;
+    --red-glow: #ff2a2a66;
+    --scan: rgba(44, 255, 122, 0.06);
+    --mono: 'Courier New', 'VT323', 'Consolas', monospace;
+  }
 
-    /* ── Header ── */
-    .header {
-      text-align: center;
-      padding: 18px 20px 14px;
-      background: linear-gradient(to bottom, #0a1628, transparent);
-      border-bottom: 1px solid #c9a22744;
-    }
-    .header h1 {
-      font-size: 2.4em;
-      color: #f0d060;
-      text-shadow: 0 0 24px #c9a227, 0 0 60px #c9a22766;
-      letter-spacing: 6px;
-    }
-    .header .subtitle {
-      font-size: 0.8em;
-      color: #c9a227aa;
-      letter-spacing: 3px;
-      margin-top: 4px;
-    }
-    .balance-display {
-      font-size: 1.1em;
-      color: #7fffb0;
-      margin-top: 8px;
-    }
-    .balance-display span {
-      font-weight: bold;
-      font-size: 1.2em;
-    }
+  html, body {
+    background: radial-gradient(ellipse at center top, #02180c 0%, #000503 65%, #000 100%);
+    color: var(--green-2);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
 
-    /* ── Dice ── */
-    .dice-section {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 24px 20px 8px;
-      gap: 24px;
-    }
-    .die {
-      width: 80px; height: 80px;
-      background: #fff;
-      border-radius: 14px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      padding: 10px;
-      gap: 5px;
-      box-shadow: 0 6px 20px #0008, 0 0 0 2px #ccc;
-    }
-    .die.rolling {
-      animation: shake 0.85s ease-in-out;
-    }
-    @keyframes shake {
-      0%   { transform: rotate(0deg) scale(1); }
-      10%  { transform: rotate(-25deg) scale(1.05); }
-      25%  { transform: rotate(20deg) scale(0.95); }
-      40%  { transform: rotate(-15deg) scale(1.1); }
-      55%  { transform: rotate(25deg) scale(0.95); }
-      70%  { transform: rotate(-10deg) scale(1.05); }
-      85%  { transform: rotate(5deg) scale(1); }
-      100% { transform: rotate(0deg) scale(1); }
-    }
-    .dot {
-      border-radius: 50%;
-      background: #1a1a1a;
-    }
-    .dot.empty { background: transparent; }
+  /* ───────────── SCAN LINES + CRT FLICKER ───────────── */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 255, 100, 0.04) 3px,
+        transparent 4px
+      );
+    pointer-events: none;
+    z-index: 9998;
+    mix-blend-mode: screen;
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.65) 100%);
+    pointer-events: none;
+    z-index: 9999;
+    animation: crtFlicker 7s infinite;
+  }
+  @keyframes crtFlicker {
+    0%,100% { opacity: 1; }
+    47% { opacity: 1; }
+    48% { opacity: 0.85; }
+    49% { opacity: 1; }
+    73% { opacity: 0.92; }
+    74% { opacity: 1; }
+  }
 
-    .dice-sum {
-      text-align: center;
-      font-size: 1.4em;
-      color: #f0d060;
-      min-height: 36px;
-      letter-spacing: 2px;
-      padding: 4px 0 12px;
-    }
+  /* ───────────── PARTICLE CANVAS ───────────── */
+  #radar-canvas {
+    position: fixed; inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+  }
 
-    /* ── Chips ── */
-    .chips-section {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      padding: 4px 20px 12px;
-      flex-wrap: wrap;
-    }
-    .chips-label {
-      color: #c9a227;
-      font-size: 0.85em;
-      letter-spacing: 1px;
-    }
-    .chip {
-      width: 54px; height: 54px;
-      border-radius: 50%;
-      border: 4px dashed rgba(255,255,255,0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      font-size: 0.78em;
-      cursor: pointer;
-      transition: transform 0.15s, box-shadow 0.15s;
-      user-select: none;
-    }
-    .chip:hover   { transform: scale(1.1); }
-    .chip.selected { transform: scale(1.18); box-shadow: 0 0 16px currentColor, 0 0 4px white; }
-    .chip-1   { background:#c0c0c0; color:#222; border-color:#999; }
-    .chip-5   { background:#e74c3c; color:#fff; border-color:#c0392b; }
-    .chip-25  { background:#27ae60; color:#fff; border-color:#1e8449; }
-    .chip-100 { background:#2980b9; color:#fff; border-color:#1a6595; }
-    .chip-500 { background:#8e44ad; color:#fff; border-color:#6c3483; }
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 28px 80px;
+  }
 
-    /* ── Controls ── */
-    .controls {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 16px;
-      padding: 0 20px 20px;
-      flex-wrap: wrap;
-    }
-    .roll-btn {
-      background: linear-gradient(to bottom, #e8bb2c, #a07800);
-      color: #0a1628;
-      border: none;
-      padding: 14px 44px;
-      font-size: 1.15em;
-      font-weight: bold;
-      border-radius: 8px;
-      cursor: pointer;
-      letter-spacing: 2px;
-      box-shadow: 0 4px 12px #0006;
-      transition: all 0.18s;
-      font-family: inherit;
-    }
-    .roll-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px #c9a22755;
-    }
-    .roll-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* ───────────── HEADER ───────────── */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #0a8a3b88;
+    padding-bottom: 8px;
+    font-size: 0.78em;
+    color: var(--green-1);
+    letter-spacing: 2px;
+    margin-bottom: 22px;
+  }
+  .top-bar .blink-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--green-2);
+    border-radius: 50%;
+    margin-right: 6px;
+    box-shadow: 0 0 10px var(--green-2);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink {
+    0%, 60% { opacity: 1; }
+    61%, 100% { opacity: 0.2; }
+  }
 
-    .clear-btn {
-      background: transparent;
-      color: #f0d060;
-      border: 1px solid #f0d06077;
-      padding: 14px 28px;
-      font-size: 0.95em;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.18s;
-      font-family: inherit;
-    }
-    .clear-btn:hover { background: rgba(240,208,96,0.08); border-color: #f0d060; }
+  header.hero {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 30px 0 22px;
+    border-bottom: 1px dashed #0a8a3b66;
+    position: relative;
+  }
+  header.hero::after {
+    content: "";
+    position: absolute;
+    bottom: -1px; left: 0;
+    width: 30%;
+    height: 2px;
+    background: linear-gradient(to right, var(--green-2), transparent);
+    animation: scanline 4s infinite linear;
+  }
+  @keyframes scanline {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(330%); }
+  }
 
-    /* ── Bet Board ── */
-    .bet-board {
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 0 10px 30px;
-    }
-    .section-label {
-      text-align: center;
-      color: #c9a227bb;
-      font-size: 0.68em;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      margin: 10px 0 4px;
-    }
-    .board-row {
-      display: flex;
-      gap: 3px;
-      margin-bottom: 3px;
-    }
+  .nato-logo {
+    width: 130px; height: 130px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .nato-logo svg { width: 100%; height: 100%; }
+  .nato-logo .ring {
+    animation: spinRing 22s linear infinite;
+    transform-origin: 50% 50%;
+  }
+  .nato-logo .ring-rev {
+    animation: spinRing 30s linear infinite reverse;
+    transform-origin: 50% 50%;
+  }
+  @keyframes spinRing {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
 
-    /* Generic cell */
-    .bet-cell {
-      flex: 1;
-      border-radius: 5px;
-      padding: 7px 4px;
-      text-align: center;
-      cursor: pointer;
-      transition: filter 0.15s, border-color 0.15s;
-      position: relative;
-      min-height: 58px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-      border: 1px solid transparent;
-    }
-    .bet-cell:hover { filter: brightness(1.35); }
-    .bet-cell.active { border-color: #f0d060 !important; }
+  .hero-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .hero-text .pre-title {
+    font-size: 0.8em;
+    color: var(--green-1);
+    letter-spacing: 6px;
+    margin-bottom: 6px;
+  }
+  .hero-text h1 {
+    font-size: 2.6em;
+    color: var(--green-2);
+    text-shadow: 0 0 8px var(--green-2), 0 0 24px var(--green-glow);
+    letter-spacing: 4px;
+    line-height: 1.05;
+    position: relative;
+    min-height: 1.2em;
+  }
+  .hero-text h1 .cursor {
+    display: inline-block;
+    width: 14px; height: 0.9em;
+    background: var(--green-2);
+    margin-left: 4px;
+    transform: translateY(2px);
+    animation: blink 0.9s infinite;
+    box-shadow: 0 0 10px var(--green-2);
+  }
+  .hero-text h1.glitching {
+    animation: glitch 0.35s steps(2) 1;
+  }
+  @keyframes glitch {
+    0%   { transform: translate(0); text-shadow: 0 0 8px var(--green-2); }
+    20%  { transform: translate(-2px, 1px); text-shadow: 2px 0 #ff2a2a, -2px 0 #2cff7a; }
+    40%  { transform: translate(2px, -1px); text-shadow: -2px 0 #00f0ff, 2px 0 #ff2a2a; }
+    60%  { transform: translate(-1px, 2px); text-shadow: 2px 0 #ffb800, -2px 0 #2cff7a; }
+    100% { transform: translate(0); text-shadow: 0 0 8px var(--green-2); }
+  }
+  .hero-text .subtitle {
+    margin-top: 10px;
+    font-size: 0.85em;
+    color: var(--green-3);
+    letter-spacing: 2px;
+    opacity: 0.85;
+  }
+  .hero-text .meta {
+    margin-top: 10px;
+    font-size: 0.72em;
+    color: var(--green-1);
+    letter-spacing: 1px;
+  }
 
-    .bet-cell.winning {
-      animation: win-flash 0.45s ease-in-out 4;
-    }
-    @keyframes win-flash {
-      0%,100% {}
-      50% { filter: brightness(2.5); box-shadow: 0 0 22px #FFD700; }
-    }
+  /* ───────────── SECTION TITLES ───────────── */
+  section {
+    margin-top: 60px;
+    position: relative;
+  }
+  section > h2 {
+    font-size: 1.3em;
+    color: var(--green-2);
+    letter-spacing: 5px;
+    text-shadow: 0 0 8px var(--green-glow);
+    margin-bottom: 20px;
+    padding-left: 18px;
+    position: relative;
+  }
+  section > h2::before {
+    content: "▌";
+    position: absolute;
+    left: 0; top: 0;
+    color: var(--green-2);
+    animation: blink 1.5s infinite;
+  }
+  section > h2 .tag {
+    font-size: 0.55em;
+    color: var(--green-1);
+    margin-left: 12px;
+    letter-spacing: 2px;
+  }
 
-    .cell-label  { font-size: 0.88em; font-weight: bold; color: #f0d060; line-height: 1.2; }
-    .cell-payout { font-size: 0.62em; color: #aed6ae; margin-top: 2px; }
+  /* ───────────── INTRO TEXT ───────────── */
+  .intro-box {
+    border: 1px solid #0a8a3b66;
+    background: rgba(2, 17, 10, 0.55);
+    padding: 22px 26px;
+    position: relative;
+    backdrop-filter: blur(2px);
+  }
+  .intro-box::before {
+    content: "";
+    position: absolute;
+    top: -1px; left: -1px;
+    width: 18px; height: 18px;
+    border-top: 2px solid var(--green-2);
+    border-left: 2px solid var(--green-2);
+  }
+  .intro-box::after {
+    content: "";
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 18px; height: 18px;
+    border-bottom: 2px solid var(--green-2);
+    border-right: 2px solid var(--green-2);
+  }
+  #intro-text {
+    font-size: 0.96em;
+    line-height: 1.75;
+    color: var(--green-3);
+    min-height: 200px;
+    white-space: pre-wrap;
+  }
+  #intro-text .blink-cur {
+    display: inline-block;
+    width: 9px; height: 1em;
+    background: var(--green-2);
+    vertical-align: text-bottom;
+    margin-left: 2px;
+    animation: blink 0.8s infinite;
+  }
 
-    /* Chip-on-cell visual */
-    .chip-stack {
-      position: absolute;
-      top: 3px; right: 3px;
-      width: 26px; height: 26px;
-      border-radius: 50%;
-      border: 3px dashed rgba(255,255,255,0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.58em;
-      font-weight: bold;
-      pointer-events: none;
-      z-index: 2;
-    }
+  /* ───────────── TIMELINE ───────────── */
+  .timeline-wrap {
+    border: 1px solid #0a8a3b55;
+    background: rgba(2, 17, 10, 0.4);
+    padding: 30px 24px 38px;
+    position: relative;
+  }
+  .timeline {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    padding: 50px 10px 10px;
+  }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 70px;
+    height: 2px;
+    background: linear-gradient(to right,
+      transparent 0%,
+      var(--green-1) 8%,
+      var(--green-2) 50%,
+      var(--green-1) 92%,
+      transparent 100%);
+    box-shadow: 0 0 10px var(--green-glow);
+  }
+  .tl-event {
+    flex: 1;
+    position: relative;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.25s;
+  }
+  .tl-event:hover { transform: translateY(-4px); }
+  .tl-event .dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--bg-1);
+    border: 2px solid var(--green-2);
+    box-shadow: 0 0 14px var(--green-2);
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+  }
+  .tl-event.active .dot,
+  .tl-event:hover .dot {
+    background: var(--green-2);
+    animation: pulseDot 1.2s infinite;
+  }
+  @keyframes pulseDot {
+    0%,100% { box-shadow: 0 0 14px var(--green-2); }
+    50%     { box-shadow: 0 0 28px var(--green-2), 0 0 50px var(--green-2); }
+  }
+  .tl-event .year {
+    margin-top: 14px;
+    font-size: 1em;
+    color: var(--green-2);
+    letter-spacing: 2px;
+  }
+  .tl-event .label {
+    margin-top: 4px;
+    font-size: 0.72em;
+    color: var(--green-1);
+    letter-spacing: 1px;
+  }
+  .tl-detail {
+    margin-top: 28px;
+    border-top: 1px dashed #0a8a3b66;
+    padding-top: 22px;
+    font-size: 0.92em;
+    line-height: 1.7;
+    color: var(--green-3);
+    min-height: 80px;
+  }
+  .tl-detail h3 {
+    color: var(--green-2);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+    font-size: 1.05em;
+  }
+  .tl-detail h3::before { content: "> "; color: var(--green-1); }
 
-    /* Cell colour variants */
-    .cell-bigsmall  { background:#1a0e00; border-color:#c9a22766; flex:2; }
-    .cell-total     { background:#0a2a1a; border-color:#16a08566; }
-    .cell-triple    { background:#1a0026; border-color:#8e44ad66; }
-    .cell-anytriple { background:#250033; border-color:#8e44ad; flex:1.4; }
-    .cell-double    { background:#001a10; border-color:#2ecc7166; }
-    .cell-combo     { background:#080820; border-color:#3498db66; }
-    .cell-single    { background:#1a1200; border-color:#e67e2266; flex:1.1; }
+  /* ───────────── MAP ───────────── */
+  .map-wrap {
+    border: 1px solid #0a8a3b55;
+    background: radial-gradient(ellipse at center, #04200f 0%, #000503 80%);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .map-wrap .radar-sweep {
+    position: absolute;
+    inset: 20px;
+    pointer-events: none;
+    background:
+      conic-gradient(from 0deg,
+        transparent 0deg,
+        rgba(44, 255, 122, 0.18) 25deg,
+        rgba(44, 255, 122, 0.04) 60deg,
+        transparent 90deg,
+        transparent 360deg);
+    animation: sweep 6s linear infinite;
+    mix-blend-mode: screen;
+    border-radius: 8px;
+  }
+  @keyframes sweep {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  .map-wrap .grid-overlay {
+    position: absolute; inset: 20px;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(44, 255, 122, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(44, 255, 122, 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .map-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+  .map-svg .country {
+    fill: rgba(10, 138, 59, 0.15);
+    stroke: #0a8a3b;
+    stroke-width: 0.6;
+    transition: all 0.3s;
+  }
+  .map-svg .country.member {
+    fill: rgba(44, 255, 122, 0.45);
+    stroke: var(--green-2);
+    filter: drop-shadow(0 0 4px var(--green-glow));
+  }
+  .map-svg .country.member:hover {
+    fill: rgba(44, 255, 122, 0.85);
+    cursor: pointer;
+  }
+  .map-svg .blip {
+    fill: var(--green-2);
+    animation: pulseDot 2s infinite;
+  }
+  .map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 16px;
+    font-size: 0.8em;
+    color: var(--green-1);
+    letter-spacing: 1px;
+  }
+  .map-legend .sw {
+    display: inline-block;
+    width: 14px; height: 14px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .map-legend .sw.mem { background: rgba(44,255,122,0.6); box-shadow: 0 0 6px var(--green-2); }
+  .map-legend .sw.non { background: rgba(10,138,59,0.2); border: 1px solid #0a8a3b; }
+  .map-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(2, 17, 10, 0.95);
+    border: 1px solid var(--green-2);
+    color: var(--green-2);
+    padding: 6px 10px;
+    font-size: 0.8em;
+    letter-spacing: 1px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 5;
+  }
 
-    /* ── Overlay result ── */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.55);
-      z-index: 90;
-      display: none;
-    }
-    .overlay.show { display: block; }
+  /* ───────────── ARTICOLO 5 ───────────── */
+  .art5 {
+    border: 3px solid var(--red);
+    padding: 32px 30px;
+    position: relative;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgba(255, 42, 42, 0.04) 0 12px,
+        transparent 12px 24px),
+      rgba(20, 0, 0, 0.65);
+    animation: redPulse 1.6s infinite;
+  }
+  @keyframes redPulse {
+    0%,100% { box-shadow: 0 0 14px var(--red-glow), inset 0 0 14px var(--red-glow); }
+    50%     { box-shadow: 0 0 36px var(--red), inset 0 0 30px var(--red-glow); }
+  }
+  .art5 .stamp {
+    position: absolute;
+    top: 20px; right: 24px;
+    color: var(--red);
+    border: 2px solid var(--red);
+    padding: 4px 12px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    font-size: 0.78em;
+    transform: rotate(6deg);
+    box-shadow: 0 0 10px var(--red-glow);
+    background: rgba(20,0,0,0.4);
+  }
+  .art5 h3 {
+    color: var(--red);
+    letter-spacing: 5px;
+    font-size: 1.4em;
+    text-shadow: 0 0 10px var(--red-glow);
+    margin-bottom: 8px;
+  }
+  .art5 .sub {
+    color: #ff9090;
+    font-size: 0.8em;
+    letter-spacing: 3px;
+    margin-bottom: 18px;
+  }
+  .art5 blockquote {
+    border-left: 3px solid var(--red);
+    padding: 10px 18px;
+    color: #ffd0d0;
+    font-size: 0.98em;
+    line-height: 1.75;
+    margin-bottom: 14px;
+    background: rgba(255, 42, 42, 0.05);
+  }
+  .art5 .note {
+    color: #ff9090;
+    font-size: 0.85em;
+    line-height: 1.7;
+  }
 
-    .result-panel {
-      position: fixed;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%) scale(0.5);
-      background: linear-gradient(145deg, #0d1f3c, #050e1a);
-      border: 2px solid #c9a227;
-      border-radius: 18px;
-      padding: 32px 56px;
-      text-align: center;
-      z-index: 100;
-      opacity: 0;
-      transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.25s;
-      pointer-events: none;
-    }
-    .result-panel.show {
-      transform: translate(-50%, -50%) scale(1);
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .result-dice-row {
-      font-size: 2em;
-      margin-bottom: 6px;
-    }
-    .result-sum-text {
-      font-size: 2.6em;
-      font-weight: bold;
-      color: #f0d060;
-    }
-    .result-tag {
-      font-size: 1em;
-      color: #c9a227;
-      letter-spacing: 3px;
-      margin-bottom: 8px;
-    }
-    .result-outcome {
-      font-size: 1.5em;
-      margin-top: 10px;
-      font-weight: bold;
-    }
-    .result-outcome.win  { color: #2ecc71; text-shadow: 0 0 14px #2ecc71; }
-    .result-outcome.lose { color: #e74c3c; }
+  /* ───────────── ORG STRUCTURE ───────────── */
+  .org-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px;
+  }
+  .org-node {
+    border: 1px solid #0a8a3b66;
+    background: rgba(2, 17, 10, 0.55);
+    padding: 18px 16px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.25s;
+    min-height: 130px;
+  }
+  .org-node:hover {
+    border-color: var(--green-2);
+    background: rgba(10, 50, 25, 0.65);
+    box-shadow: 0 0 18px var(--green-glow);
+    transform: translateY(-3px);
+  }
+  .org-node .code {
+    font-size: 0.75em;
+    color: var(--green-1);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .org-node .name {
+    font-size: 1.05em;
+    color: var(--green-2);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    text-shadow: 0 0 6px var(--green-glow);
+  }
+  .org-node .desc {
+    font-size: 0.82em;
+    color: var(--green-3);
+    line-height: 1.6;
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: opacity 0.3s 0.05s, max-height 0.3s;
+  }
+  .org-node:hover .desc {
+    opacity: 1;
+    max-height: 200px;
+  }
+  .org-node .hint {
+    font-size: 0.75em;
+    color: var(--green-1);
+    letter-spacing: 1px;
+    opacity: 0.8;
+  }
+  .org-node:hover .hint { display: none; }
+  .org-node::after {
+    content: "[ HOVER ]";
+    position: absolute;
+    bottom: 8px; right: 12px;
+    font-size: 0.65em;
+    color: var(--green-1);
+    letter-spacing: 2px;
+    opacity: 0.6;
+  }
+  .org-node:hover::after { content: "[ DECLASS ]"; color: var(--green-2); opacity: 1; }
 
-    /* ── History ── */
-    .history-section {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 20px 16px;
-      flex-wrap: wrap;
-      min-height: 44px;
-    }
-    .history-label { color:#c9a22788; font-size:0.7em; letter-spacing:2px; margin-right:4px; }
-    .hist-item {
-      width: 34px; height: 34px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72em;
-      font-weight: bold;
-      cursor: default;
-    }
-    .hist-big    { background:#c9a227; color:#000; }
-    .hist-small  { background:#2980b9; color:#fff; }
-    .hist-triple { background:#8e44ad; color:#fff; }
+  /* ───────────── SPESE MILITARI ───────────── */
+  .hud-wrap {
+    border: 1px solid #0a8a3b55;
+    padding: 26px 24px;
+    background: rgba(2, 17, 10, 0.4);
+  }
+  .hud-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 90px;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed #0a8a3b33;
+  }
+  .hud-row:last-child { border-bottom: none; }
+  .hud-row .country {
+    font-size: 0.9em;
+    color: var(--green-2);
+    letter-spacing: 2px;
+  }
+  .hud-bar {
+    height: 18px;
+    background: rgba(10, 50, 25, 0.4);
+    border: 1px solid #0a8a3b66;
+    position: relative;
+    overflow: hidden;
+  }
+  .hud-bar .fill {
+    height: 100%;
+    width: 0;
+    background:
+      linear-gradient(to right, var(--green-1), var(--green-2));
+    box-shadow: 0 0 10px var(--green-glow);
+    transition: width 2s cubic-bezier(.2,.7,.2,1);
+    position: relative;
+  }
+  .hud-bar .fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 8px,
+      rgba(0,0,0,0.25) 8px 10px);
+  }
+  .hud-bar.below .fill {
+    background: linear-gradient(to right, #884400, var(--amber));
+    box-shadow: 0 0 10px rgba(255, 184, 0, 0.4);
+  }
+  .hud-bar .threshold {
+    position: absolute;
+    top: -4px; bottom: -4px;
+    width: 2px;
+    background: var(--red);
+    box-shadow: 0 0 6px var(--red);
+  }
+  .hud-bar .threshold::before {
+    content: "2%";
+    position: absolute;
+    top: -16px; left: -8px;
+    font-size: 0.65em;
+    color: var(--red);
+    letter-spacing: 1px;
+  }
+  .hud-val {
+    text-align: right;
+    color: var(--green-3);
+    font-size: 0.9em;
+    letter-spacing: 1px;
+  }
+  .hud-val.below { color: var(--amber); }
+  .hud-legend {
+    margin-top: 16px;
+    font-size: 0.78em;
+    color: var(--green-1);
+    letter-spacing: 1px;
+    line-height: 1.6;
+  }
 
-    /* ── Responsive ── */
-    @media (max-width: 620px) {
-      .header h1 { font-size: 1.7em; }
-      .die { width: 62px; height: 62px; padding: 8px; gap: 4px; }
-      .bet-cell { min-height: 48px; }
-      .cell-label { font-size: 0.75em; }
-      .cell-payout { font-size: 0.55em; }
-    }
-  </style>
+  /* ───────────── DOSSIERS ───────────── */
+  .dossiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+  }
+  .dossier-card {
+    border: 1px solid #0a8a3b88;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgba(10, 138, 59, 0.04) 0 10px,
+        transparent 10px 22px),
+      rgba(2, 17, 10, 0.55);
+    padding: 22px 18px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s;
+    overflow: hidden;
+  }
+  .dossier-card::before {
+    content: "TOP SECRET";
+    position: absolute;
+    top: 8px; right: -28px;
+    background: var(--red);
+    color: #fff;
+    font-size: 0.65em;
+    letter-spacing: 3px;
+    padding: 3px 30px;
+    transform: rotate(35deg);
+    box-shadow: 0 0 8px var(--red-glow);
+  }
+  .dossier-card:hover {
+    border-color: var(--green-2);
+    box-shadow: 0 0 22px var(--green-glow);
+    transform: translateY(-4px);
+  }
+  .dossier-card .file-num {
+    font-size: 0.75em;
+    color: var(--green-1);
+    letter-spacing: 2px;
+  }
+  .dossier-card .file-title {
+    font-size: 1.1em;
+    color: var(--green-2);
+    letter-spacing: 2px;
+    margin-top: 6px;
+    text-shadow: 0 0 6px var(--green-glow);
+    line-height: 1.2;
+  }
+  .dossier-card .file-desc {
+    font-size: 0.8em;
+    color: var(--green-3);
+    margin-top: 10px;
+    line-height: 1.5;
+    opacity: 0.85;
+  }
+  .dossier-card .open-btn {
+    margin-top: 14px;
+    font-size: 0.78em;
+    color: var(--green-2);
+    letter-spacing: 2px;
+    border: 1px solid var(--green-2);
+    display: inline-block;
+    padding: 4px 10px;
+    transition: all 0.2s;
+  }
+  .dossier-card:hover .open-btn {
+    background: var(--green-2);
+    color: var(--bg-0);
+    box-shadow: 0 0 12px var(--green-2);
+  }
+
+  /* ───────────── MODAL DOSSIER ───────────── */
+  .modal-back {
+    position: fixed; inset: 0;
+    background: rgba(0, 5, 3, 0.92);
+    z-index: 10000;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 40px 20px;
+    backdrop-filter: blur(3px);
+  }
+  .modal-back.active { display: flex; }
+  .modal-back.active .modal-doc { animation: openDoc 0.7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes openDoc {
+    0% { opacity: 0; transform: scale(0.85) rotate(-2deg); filter: blur(8px); }
+    60% { opacity: 1; transform: scale(1.02) rotate(0.3deg); filter: blur(0); }
+    100% { opacity: 1; transform: scale(1) rotate(0); filter: blur(0); }
+  }
+  .modal-doc {
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(255, 245, 200, 0.04) 0 1px,
+        transparent 1px 3px),
+      linear-gradient(135deg, #1a1a10 0%, #0d0d08 100%);
+    border: 2px solid #c8b070;
+    color: #d8c890;
+    max-width: 820px;
+    width: 100%;
+    padding: 38px 42px 48px;
+    position: relative;
+    font-family: var(--mono);
+    box-shadow: 0 0 50px rgba(200, 176, 112, 0.25), inset 0 0 80px rgba(0,0,0,0.55);
+  }
+  .modal-doc::before, .modal-doc::after {
+    content: "";
+    position: absolute;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 8px,
+        rgba(200, 176, 112, 0.3) 8px 14px);
+    height: 6px;
+    left: 0; right: 0;
+  }
+  .modal-doc::before { top: 0; }
+  .modal-doc::after { bottom: 0; }
+
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid #c8b07066;
+    padding-bottom: 16px;
+    margin-bottom: 22px;
+    font-size: 0.78em;
+    letter-spacing: 2px;
+    color: #c8b070;
+  }
+  .doc-header .left strong { display: block; font-size: 1.1em; }
+  .doc-header .right { text-align: right; }
+
+  .doc-stamp {
+    position: absolute;
+    top: 56px; right: 36px;
+    color: var(--red);
+    border: 4px double var(--red);
+    padding: 8px 16px;
+    font-weight: bold;
+    font-size: 1em;
+    letter-spacing: 4px;
+    transform: rotate(-12deg);
+    background: rgba(255, 42, 42, 0.08);
+    opacity: 0;
+    animation: stampIn 1.2s 0.4s forwards;
+    text-shadow: 0 0 4px var(--red-glow);
+  }
+  .doc-stamp.green {
+    color: #0a8a3b;
+    border-color: #0a8a3b;
+    transform: rotate(8deg);
+    top: 130px;
+    right: 60px;
+    background: rgba(10, 138, 59, 0.08);
+  }
+  @keyframes stampIn {
+    0%   { opacity: 0; transform: rotate(-12deg) scale(2.4); }
+    60%  { opacity: 0.9; transform: rotate(-12deg) scale(0.9); }
+    100% { opacity: 0.95; transform: rotate(-12deg) scale(1); }
+  }
+  .doc-stamp.green { animation-name: stampInGreen; animation-delay: 0.9s; }
+  @keyframes stampInGreen {
+    0%   { opacity: 0; transform: rotate(8deg) scale(2.4); }
+    60%  { opacity: 0.9; transform: rotate(8deg) scale(0.9); }
+    100% { opacity: 0.95; transform: rotate(8deg) scale(1); }
+  }
+
+  .doc-title {
+    color: #fff5d0;
+    font-size: 1.4em;
+    letter-spacing: 4px;
+    margin: 10px 0 6px;
+    text-shadow: 0 0 6px rgba(255,245,200,0.3);
+  }
+  .doc-subtitle {
+    color: #c8b070;
+    letter-spacing: 2px;
+    margin-bottom: 22px;
+    font-size: 0.85em;
+  }
+  .doc-body {
+    color: #e0d0a0;
+    font-size: 0.95em;
+    line-height: 1.85;
+  }
+  .doc-body p { margin-bottom: 14px; }
+  .doc-body h4 {
+    color: #fff5d0;
+    letter-spacing: 3px;
+    margin: 22px 0 8px;
+    border-bottom: 1px dashed #c8b07066;
+    padding-bottom: 4px;
+  }
+  .doc-body h4::before { content: "§ "; color: #c8b070; }
+  .doc-body em { color: #ffe9a0; font-style: italic; }
+  .doc-body strong { color: #fff5d0; }
+  .doc-body .redacted {
+    background: #000;
+    color: transparent;
+    user-select: none;
+    padding: 0 4px;
+  }
+  .doc-body .redacted:hover { color: #444; }
+
+  .doc-footer {
+    margin-top: 30px;
+    padding-top: 16px;
+    border-top: 1px dashed #c8b07066;
+    font-size: 0.75em;
+    color: #c8b07099;
+    letter-spacing: 2px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .doc-close {
+    position: absolute;
+    top: 14px; left: 14px;
+    background: transparent;
+    border: 1px solid #c8b070;
+    color: #c8b070;
+    padding: 4px 12px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    font-family: var(--mono);
+    font-size: 0.78em;
+    transition: all 0.2s;
+  }
+  .doc-close:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* ───────────── FOOTER ───────────── */
+  footer {
+    margin-top: 70px;
+    border-top: 1px dashed #0a8a3b66;
+    padding-top: 20px;
+    font-size: 0.75em;
+    color: var(--green-1);
+    letter-spacing: 2px;
+    text-align: center;
+    line-height: 1.8;
+  }
+  footer .end-blink {
+    color: var(--green-2);
+    animation: blink 1s infinite;
+  }
+
+  /* ───────────── RESPONSIVE ───────────── */
+  @media (max-width: 720px) {
+    .container { padding: 18px 14px 60px; }
+    header.hero { flex-direction: column; gap: 18px; text-align: center; }
+    .hero-text h1 { font-size: 1.6em; letter-spacing: 2px; }
+    .nato-logo { width: 90px; height: 90px; }
+    .timeline { flex-wrap: wrap; gap: 30px; padding-top: 20px; }
+    .timeline::before { display: none; }
+    .tl-event { flex: 0 0 calc(50% - 20px); }
+    .hud-row { grid-template-columns: 90px 1fr 70px; gap: 8px; font-size: 0.8em; }
+    .doc-stamp { font-size: 0.75em; top: 80px; right: 14px; }
+    .doc-stamp.green { top: 140px; right: 30px; }
+    .modal-doc { padding: 60px 22px 30px; }
+    .doc-title { font-size: 1.1em; }
+  }
+
+</style>
 </head>
 <body>
 
-<!-- Header -->
-<div class="header">
-  <h1>&#127922; SIC BO &#127922;</h1>
-  <div class="subtitle">Il Gioco dei Tre Dadi</div>
-  <div class="balance-display">Saldo: $<span id="balance">1000</span></div>
+<canvas id="radar-canvas"></canvas>
+
+<div class="container">
+
+  <!-- ─── TOP BAR ─── -->
+  <div class="top-bar">
+    <div><span class="blink-dot"></span>SIGNAL ACQUIRED // CHANNEL SECURE</div>
+    <div id="top-clock">00:00:00 UTC</div>
+  </div>
+
+  <!-- ─── HERO ─── -->
+  <header class="hero">
+    <div class="nato-logo" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="logoGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2cff7a" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#2cff7a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="48" fill="url(#logoGrad)"/>
+        <g class="ring">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#2cff7a" stroke-width="0.8" stroke-dasharray="3 5"/>
+        </g>
+        <g class="ring-rev">
+          <circle cx="50" cy="50" r="36" fill="none" stroke="#2cff7a" stroke-width="0.6" stroke-dasharray="1 2"/>
+        </g>
+        <!-- Rosa dei venti / star compass -->
+        <circle cx="50" cy="50" r="28" fill="none" stroke="#2cff7a" stroke-width="1.2"/>
+        <g stroke="#2cff7a" stroke-width="1.4" fill="none">
+          <line x1="50" y1="22" x2="50" y2="78"/>
+          <line x1="22" y1="50" x2="78" y2="50"/>
+          <line x1="32" y1="32" x2="68" y2="68"/>
+          <line x1="68" y1="32" x2="32" y2="68"/>
+        </g>
+        <polygon points="50,18 53,50 50,82 47,50" fill="#2cff7a" opacity="0.9"/>
+        <polygon points="18,50 50,53 82,50 50,47" fill="#2cff7a" opacity="0.9"/>
+        <circle cx="50" cy="50" r="4" fill="#2cff7a"/>
+      </svg>
+    </div>
+    <div class="hero-text">
+      <div class="pre-title">// CLASSIFIED OPEN-SOURCE INTELLIGENCE BRIEF</div>
+      <h1 id="hero-title"><span class="cursor"></span></h1>
+      <div class="subtitle">North Atlantic Treaty Organization — Organizzazione del Trattato dell'Atlantico del Nord</div>
+      <div class="meta">DOC. ID: NATO-OSINT-049 // LIVELLO: PUBBLICO // ARCHIVIO STORICO-DIDATTICO</div>
+    </div>
+  </header>
+
+  <!-- ─── COS'È LA NATO ─── -->
+  <section>
+    <h2>01 // COS'È LA NATO <span class="tag">[ DEFINIZIONE OPERATIVA ]</span></h2>
+    <div class="intro-box">
+      <div id="intro-text"></div>
+    </div>
+  </section>
+
+  <!-- ─── TIMELINE ─── -->
+  <section>
+    <h2>02 // LINEA TEMPORALE <span class="tag">[ EVENTI CHIAVE ]</span></h2>
+    <div class="timeline-wrap">
+      <div class="timeline" id="timeline">
+        <div class="tl-event active" data-id="1949"><div class="dot"></div><div class="year">1949</div><div class="label">FONDAZIONE</div></div>
+        <div class="tl-event" data-id="cold"><div class="dot"></div><div class="year">1955-89</div><div class="label">GUERRA FREDDA</div></div>
+        <div class="tl-event" data-id="fall"><div class="dot"></div><div class="year">1989-91</div><div class="label">CADUTA URSS</div></div>
+        <div class="tl-event" data-id="east"><div class="dot"></div><div class="year">1999-04</div><div class="label">ALLARGAMENTO EST</div></div>
+        <div class="tl-event" data-id="afg"><div class="dot"></div><div class="year">2001-21</div><div class="label">AFGHANISTAN</div></div>
+        <div class="tl-event" data-id="now"><div class="dot"></div><div class="year">2022→</div><div class="label">NUOVA ERA</div></div>
+      </div>
+      <div class="tl-detail" id="tl-detail"></div>
+    </div>
+  </section>
+
+  <!-- ─── MAPPA ─── -->
+  <section>
+    <h2>03 // TEATRO OPERATIVO <span class="tag">[ STATI MEMBRI ]</span></h2>
+    <div class="map-wrap">
+      <div class="grid-overlay"></div>
+      <div class="radar-sweep"></div>
+      <svg class="map-svg" viewBox="0 0 1000 620" id="nato-map">
+        <!-- USA -->
+        <path class="country member" data-name="STATI UNITI" d="M40,200 L140,180 L210,200 L240,260 L210,300 L120,310 L60,290 Z"/>
+        <!-- Canada -->
+        <path class="country member" data-name="CANADA" d="M40,80 L260,70 L290,140 L210,180 L40,180 Z"/>
+        <!-- Iceland -->
+        <path class="country member" data-name="ISLANDA" d="M340,140 L380,135 L390,160 L355,170 Z"/>
+        <!-- Greenland (non-membro, ma USA-link) -->
+        <path class="country" data-name="GROENLANDIA (DK)" d="M270,30 L360,40 L350,110 L290,120 Z"/>
+        <!-- UK -->
+        <path class="country member" data-name="REGNO UNITO" d="M455,180 L490,175 L500,210 L465,225 Z"/>
+        <!-- Ireland -->
+        <path class="country" data-name="IRLANDA" d="M425,200 L455,200 L455,225 L430,225 Z"/>
+        <!-- Portugal -->
+        <path class="country member" data-name="PORTOGALLO" d="M450,290 L470,285 L475,330 L455,335 Z"/>
+        <!-- Spain -->
+        <path class="country member" data-name="SPAGNA" d="M475,285 L545,280 L555,330 L475,335 Z"/>
+        <!-- France -->
+        <path class="country member" data-name="FRANCIA" d="M500,225 L575,225 L585,280 L495,285 Z"/>
+        <!-- Belgium / NL / LUX -->
+        <path class="country member" data-name="BELGIO" d="M538,215 L560,212 L562,228 L540,230 Z"/>
+        <path class="country member" data-name="PAESI BASSI" d="M540,200 L570,198 L572,213 L538,215 Z"/>
+        <path class="country member" data-name="LUSSEMBURGO" d="M560,228 L572,228 L572,238 L560,238 Z"/>
+        <!-- Germany -->
+        <path class="country member" data-name="GERMANIA" d="M572,200 L620,200 L628,260 L575,265 L562,228 Z"/>
+        <!-- Denmark -->
+        <path class="country member" data-name="DANIMARCA" d="M590,175 L620,170 L625,195 L595,200 Z"/>
+        <!-- Norway -->
+        <path class="country member" data-name="NORVEGIA" d="M580,80 L640,70 L655,160 L605,170 L590,140 Z"/>
+        <!-- Sweden (FUTURO MEMBRO 2024) -->
+        <path class="country member" data-name="SVEZIA" d="M640,75 L680,70 L695,170 L655,175 Z"/>
+        <!-- Finland (2023) -->
+        <path class="country member" data-name="FINLANDIA" d="M695,70 L745,75 L760,165 L700,170 Z"/>
+        <!-- Estonia / Latvia / Lithuania -->
+        <path class="country member" data-name="ESTONIA" d="M715,175 L760,175 L765,195 L720,198 Z"/>
+        <path class="country member" data-name="LETTONIA" d="M715,198 L765,198 L770,220 L720,222 Z"/>
+        <path class="country member" data-name="LITUANIA" d="M715,222 L770,222 L775,245 L720,247 Z"/>
+        <!-- Poland -->
+        <path class="country member" data-name="POLONIA" d="M628,225 L720,230 L725,275 L632,275 Z"/>
+        <!-- Czech / Slovakia -->
+        <path class="country member" data-name="REP. CECA" d="M620,265 L675,265 L680,288 L622,290 Z"/>
+        <path class="country member" data-name="SLOVACCHIA" d="M680,275 L725,275 L728,295 L682,295 Z"/>
+        <!-- Hungary -->
+        <path class="country member" data-name="UNGHERIA" d="M650,295 L725,295 L728,320 L655,320 Z"/>
+        <!-- Romania -->
+        <path class="country member" data-name="ROMANIA" d="M728,295 L800,295 L805,335 L730,335 Z"/>
+        <!-- Bulgaria -->
+        <path class="country member" data-name="BULGARIA" d="M730,335 L800,335 L803,360 L735,360 Z"/>
+        <!-- Greece -->
+        <path class="country member" data-name="GRECIA" d="M695,365 L760,365 L765,410 L700,415 Z"/>
+        <!-- Italy -->
+        <path class="country member" data-name="ITALIA" d="M590,275 L640,275 L660,360 L630,400 L605,360 Z"/>
+        <!-- Sicily -->
+        <path class="country member" data-name="ITALIA" d="M610,405 L640,402 L640,418 L612,418 Z"/>
+        <!-- Slovenia -->
+        <path class="country member" data-name="SLOVENIA" d="M620,285 L655,285 L658,300 L622,302 Z"/>
+        <!-- Croatia -->
+        <path class="country member" data-name="CROAZIA" d="M625,302 L670,302 L675,335 L630,335 Z"/>
+        <!-- Albania -->
+        <path class="country member" data-name="ALBANIA" d="M675,355 L695,355 L695,385 L678,385 Z"/>
+        <!-- North Macedonia -->
+        <path class="country member" data-name="MACEDONIA DEL NORD" d="M695,355 L725,355 L728,375 L698,375 Z"/>
+        <!-- Montenegro -->
+        <path class="country member" data-name="MONTENEGRO" d="M665,340 L688,340 L690,358 L668,358 Z"/>
+        <!-- Turkey -->
+        <path class="country member" data-name="TURCHIA" d="M780,360 L900,355 L915,400 L795,410 Z"/>
+        <!-- Russia (non-membro, in rosso) -->
+        <path class="country" data-name="RUSSIA" style="fill:rgba(255,42,42,0.18); stroke:#ff2a2a;" d="M775,80 L990,90 L990,250 L780,250 Z"/>
+        <!-- Ukraine -->
+        <path class="country" data-name="UCRAINA (PARTNER)" style="fill:rgba(255,184,0,0.2); stroke:#ffb800;" d="M745,250 L840,250 L850,300 L750,300 Z"/>
+        <!-- Belarus -->
+        <path class="country" data-name="BIELORUSSIA" d="M725,230 L780,230 L785,255 L728,255 Z"/>
+        <!-- Switzerland / Austria neutral -->
+        <path class="country" data-name="SVIZZERA" d="M580,260 L605,260 L605,275 L582,275 Z"/>
+        <path class="country" data-name="AUSTRIA" d="M605,260 L660,260 L660,285 L607,285 Z"/>
+        <!-- Serbia / BiH -->
+        <path class="country" data-name="SERBIA" d="M670,310 L705,310 L708,345 L673,345 Z"/>
+        <path class="country" data-name="BOSNIA" d="M640,310 L670,310 L673,338 L643,338 Z"/>
+
+        <!-- BLIPS / radar dots su HQ NATO -->
+        <circle class="blip" cx="555" cy="222" r="3"/>
+        <circle class="blip" cx="612" cy="320" r="3"/>
+        <circle class="blip" cx="180" cy="240" r="3"/>
+      </svg>
+      <div class="map-tooltip" id="map-tt"></div>
+      <div class="map-legend">
+        <div><span class="sw mem"></span>32 STATI MEMBRI</div>
+        <div><span class="sw non"></span>NON ALLINEATI</div>
+        <div><span class="sw" style="background:rgba(255,184,0,0.3);border:1px solid #ffb800;"></span>PARTNER</div>
+        <div><span class="sw" style="background:rgba(255,42,42,0.2);border:1px solid #ff2a2a;"></span>AVVERSARIO STRATEGICO</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── ART. 5 ─── -->
+  <section>
+    <h2>04 // ARTICOLO 5 <span class="tag">[ PILASTRO DEL TRATTATO ]</span></h2>
+    <div class="art5">
+      <div class="stamp">PROTOCOLLO<br>CRITICO</div>
+      <h3>⚠ ARTICOLO V ⚠</h3>
+      <div class="sub">TRATTATO DEL NORD ATLANTICO — WASHINGTON, 4 APRILE 1949</div>
+      <blockquote>
+        «Le parti convengono che un attacco armato contro una o più di esse, in Europa o nell'America settentrionale, sarà considerato come un attacco diretto contro tutte le parti, e di conseguenza convengono che, se un tale attacco si producesse, ciascuna di esse [...] assisterà la parte o le parti così attaccate, intraprendendo immediatamente, individualmente e di concerto con le altre parti, l'azione che giudicherà necessaria, ivi compreso l'uso della forza armata.»
+      </blockquote>
+      <div class="note">
+        // PRINCIPIO FONDANTE: <strong style="color:#fff">UNO PER TUTTI, TUTTI PER UNO.</strong><br>
+        // STATUS: invocato <strong style="color:#fff">UNA SOLA VOLTA</strong> nella storia — il 12 settembre 2001, dopo gli attentati alle Torri Gemelle. Non dagli USA verso l'Europa, ma dall'Europa verso gli USA.<br>
+        // EFFETTO DETERRENTE: nessun avversario ha mai attaccato direttamente un membro NATO sul suo territorio nei 76 anni di esistenza dell'alleanza.
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── ORGANIGRAMMA ─── -->
+  <section>
+    <h2>05 // STRUTTURA DI COMANDO <span class="tag">[ HOVER PER DETTAGLI ]</span></h2>
+    <div class="org-grid">
+      <div class="org-node">
+        <div class="code">NAC-01</div>
+        <div class="name">Consiglio Atlantico</div>
+        <div class="hint">Organo politico supremo</div>
+        <div class="desc">Il <strong>North Atlantic Council</strong> è il massimo organo decisionale. Riunisce gli ambasciatori dei 32 Stati membri attorno a un singolo tavolo a Bruxelles. Le decisioni si prendono solo per <em>consensus</em>: un solo «no» blocca tutto.</div>
+      </div>
+      <div class="org-node">
+        <div class="code">SG-01</div>
+        <div class="name">Segretario Generale</div>
+        <div class="hint">Volto pubblico dell'alleanza</div>
+        <div class="desc">Sempre un civile, sempre europeo. Presiede il NAC, è il portavoce ufficiale. Attualmente <strong>Mark Rutte</strong> (NL), dal 2024. Storicamente l'incarico più visibile.</div>
+      </div>
+      <div class="org-node">
+        <div class="code">SACEUR</div>
+        <div class="name">Comandante Supremo Europa</div>
+        <div class="hint">Sempre un generale USA</div>
+        <div class="desc">Il <strong>Supreme Allied Commander Europe</strong> è il vertice militare operativo. Per tradizione è <em>sempre</em> un ufficiale americano a quattro stelle. Quartier generale: SHAPE, Mons, Belgio.</div>
+      </div>
+      <div class="org-node">
+        <div class="code">MC-01</div>
+        <div class="name">Comitato Militare</div>
+        <div class="hint">Consiglio dei capi di stato maggiore</div>
+        <div class="desc">Composto dai <strong>Capi di Stato Maggiore della Difesa</strong> di ogni paese. Traduce le decisioni politiche del NAC in piani operativi. Si riunisce in formato permanente a Bruxelles.</div>
+      </div>
+      <div class="org-node">
+        <div class="code">SHAPE</div>
+        <div class="name">Quartier Generale Operativo</div>
+        <div class="hint">Mons, Belgio</div>
+        <div class="desc">Il <strong>Supreme Headquarters Allied Powers Europe</strong> è il bunker operativo da cui partono tutti gli ordini militari. Vi lavorano 3.000 ufficiali di tutti i paesi membri. Riservatissimo.</div>
+      </div>
+      <div class="org-node">
+        <div class="code">HQ-BR</div>
+        <div class="name">Quartier Generale Politico</div>
+        <div class="hint">Bruxelles, Boulevard Léopold III</div>
+        <div class="desc">Inaugurato nel 2017 al posto della vecchia struttura del 1967. Forma ad ali intrecciate, simbolo dell'unione transatlantica. Ospita 4.000 funzionari di 32 Stati.</div>
+      </div>
+      <div class="org-node">
+        <div class="code">NCS</div>
+        <div class="name">Struttura di Comando</div>
+        <div class="hint">Due pilastri: operazioni + trasformazione</div>
+        <div class="desc"><strong>Allied Command Operations</strong> (gestisce missioni reali) e <strong>Allied Command Transformation</strong> (a Norfolk, USA: pensa al futuro della guerra — cyber, spazio, IA).</div>
+      </div>
+      <div class="org-node">
+        <div class="code">NDC</div>
+        <div class="name">NATO Defense College</div>
+        <div class="hint">Roma — vedi DOSSIER #3</div>
+        <div class="desc">L'università strategica dell'Alleanza, nel cuore di Roma. Forma ufficiali e diplomatici di 30+ paesi. <em>Vedi file declassificato #3 per approfondimento.</em></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── SPESE MILITARI ─── -->
+  <section>
+    <h2>06 // RAPPORTO SPESE DIFESA <span class="tag">[ % PIL // STIMA 2024 ]</span></h2>
+    <div class="hud-wrap">
+      <div id="hud-rows"></div>
+      <div class="hud-legend">
+        // SOGLIA NATO: <strong style="color:var(--red)">2% PIL</strong> // FISSATA AL VERTICE DI NEWPORT, 2014<br>
+        // AGGIORNATA AL VERTICE DELL'AIA, 2025: target ambizioso del <strong style="color:var(--red)">5%</strong> entro il 2035 (3,5% difesa + 1,5% sicurezza)<br>
+        // Vedi DOSSIER #4 per analisi completa.
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── DOSSIERS ─── -->
+  <section>
+    <h2>07 // FILE DECLASSIFICATI <span class="tag">[ APRI PER LEGGERE ]</span></h2>
+    <div class="dossiers" id="dossiers">
+      <div class="dossier-card" data-dossier="gladio">
+        <div class="file-num">DOSSIER #1 // NDC-1949-G</div>
+        <div class="file-title">OPERAZIONE GLADIO</div>
+        <div class="file-desc">Reti segrete di agenti dormienti in ogni paese NATO, pronte alla resistenza in caso di invasione sovietica. La storia oscura dell'Italia.</div>
+        <div class="open-btn">► APRI FILE</div>
+      </div>
+      <div class="dossier-card" data-dossier="alfabeto">
+        <div class="file-num">DOSSIER #2 // NDC-1956-A</div>
+        <div class="file-title">L'ALFABETO NATO</div>
+        <div class="file-desc">Alfa Bravo Charlie Delta. Lo standard mondiale di comunicazione vocale che quasi nessuno sa essere nato in NATO.</div>
+        <div class="open-btn">► APRI FILE</div>
+      </div>
+      <div class="dossier-card" data-dossier="ndc">
+        <div class="file-num">DOSSIER #3 // NDC-1951-R</div>
+        <div class="file-title">NATO DEFENSE COLLEGE</div>
+        <div class="file-desc">L'università strategica della NATO nel cuore di Roma. Dove ufficiali di 30 paesi imparano a pensare insieme.</div>
+        <div class="open-btn">► APRI FILE</div>
+      </div>
+      <div class="dossier-card" data-dossier="duepercento">
+        <div class="file-num">DOSSIER #4 // NDC-2014-W</div>
+        <div class="file-title">IL PRINCIPIO DEL 2%</div>
+        <div class="file-desc">La regola che (quasi) nessuno rispetta. Le tensioni interne all'Alleanza e l'eredità di Trump, Wales, e l'Ucraina.</div>
+        <div class="open-btn">► APRI FILE</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    // END OF TRANSMISSION //<br>
+    DOCUMENTO STORICO-DIDATTICO // FONTI PUBBLICHE // NATO ARCHIVES, OSINT, ATTI PARLAMENTARI<br>
+    <span class="end-blink">█</span>
+  </footer>
+
 </div>
 
-<!-- Dice -->
-<div class="dice-section">
-  <div class="die" id="die0"></div>
-  <div class="die" id="die1"></div>
-  <div class="die" id="die2"></div>
-</div>
-<div class="dice-sum" id="dice-sum"></div>
+<!-- ─── MODAL ─── -->
+<div class="modal-back" id="modal">
+  <div class="modal-doc" id="modal-doc">
+    <button class="doc-close" id="doc-close">[ X ] CHIUDI</button>
+    <div class="doc-stamp">DECLASSIFICATO</div>
+    <div class="doc-stamp green">NDC RELEASE</div>
 
-<!-- Chip selector -->
-<div class="chips-section">
-  <span class="chips-label">FICHES &rarr;</span>
-  <div class="chip chip-1"   data-v="1"   onclick="selectChip(1)">$1</div>
-  <div class="chip chip-5"   data-v="5"   onclick="selectChip(5)">$5</div>
-  <div class="chip chip-25"  data-v="25"  onclick="selectChip(25)">$25</div>
-  <div class="chip chip-100" data-v="100" onclick="selectChip(100)">$100</div>
-  <div class="chip chip-500" data-v="500" onclick="selectChip(500)">$500</div>
-</div>
+    <div class="doc-header">
+      <div class="left">
+        <strong id="doc-h-id">DOSSIER ##</strong>
+        <span id="doc-h-class">CLASSIFICAZIONE ORIGINARIA: COSMIC TOP SECRET</span>
+      </div>
+      <div class="right">
+        <strong>NATO ARCHIVES</strong>
+        <span id="doc-h-date">// XX.XX.XXXX</span>
+      </div>
+    </div>
 
-<!-- Buttons -->
-<div class="controls">
-  <button class="clear-btn" onclick="clearBets()">&#10006; Cancella Scommesse</button>
-  <button class="roll-btn" id="roll-btn" onclick="rollDice()">&#127922; LANCIA I DADI</button>
-</div>
+    <h2 class="doc-title" id="doc-title"></h2>
+    <div class="doc-subtitle" id="doc-subtitle"></div>
+    <div class="doc-body" id="doc-body"></div>
 
-<!-- Bet board (built by JS) -->
-<div class="bet-board" id="bet-board"></div>
-
-<!-- History -->
-<div class="history-section" id="history">
-  <span class="history-label">STORICO</span>
-</div>
-
-<!-- Result overlay -->
-<div class="overlay" id="overlay"></div>
-<div class="result-panel" id="result-panel">
-  <div class="result-dice-row" id="res-dice"></div>
-  <div class="result-sum-text" id="res-sum"></div>
-  <div class="result-tag"      id="res-tag"></div>
-  <div class="result-outcome"  id="res-outcome"></div>
+    <div class="doc-footer">
+      <span>// PAGINA 1 DI 1 //</span>
+      <span>FILE RILASCIATO PER FINI DIDATTICI</span>
+    </div>
+  </div>
 </div>
 
 <script>
-/* ────────────────────────────────────────────
-   Dot layout for each die face (1-indexed grid 1..9)
-   Grid:  1 2 3
-          4 5 6
-          7 8 9
-──────────────────────────────────────────── */
-const DOTS = {
-  1: [5],
-  2: [3, 7],
-  3: [3, 5, 7],
-  4: [1, 3, 7, 9],
-  5: [1, 3, 5, 7, 9],
-  6: [1, 3, 4, 6, 7, 9]
-};
+/* ============================================================
+   RADAR / PARTICLE CANVAS — sfondo
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById('radar-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles, blips, sweepAngle = 0;
 
-function renderDie(el, v) {
-  el.innerHTML = '';
-  const active = DOTS[v];
-  for (let i = 1; i <= 9; i++) {
-    const d = document.createElement('div');
-    d.className = active.includes(i) ? 'dot' : 'dot empty';
-    el.appendChild(d);
-  }
-}
-
-/* ────────────────────────────────────────────
-   Game state
-──────────────────────────────────────────── */
-const state = {
-  balance: 1000,
-  bets: {},
-  dice: [1, 2, 3],
-  rolling: false,
-  chip: 5
-};
-
-/* ────────────────────────────────────────────
-   Helpers
-──────────────────────────────────────────── */
-const dsum    = d => d[0] + d[1] + d[2];
-const isTrip  = d => d[0] === d[1] && d[1] === d[2];
-
-/* ────────────────────────────────────────────
-   All bet definitions
-──────────────────────────────────────────── */
-const BETS = {};
-
-// Big / Small
-BETS.big   = { payout: 1,  check: d => !isTrip(d) && dsum(d) >= 11 };
-BETS.small = { payout: 1,  check: d => !isTrip(d) && dsum(d) <= 10 };
-
-// Specific totals
-const TOTAL_PAY = { 4:60, 5:30, 6:17, 7:12, 8:8, 9:6, 10:6, 11:6, 12:6, 13:8, 14:12, 15:17, 16:30, 17:60 };
-for (let t = 4; t <= 17; t++) {
-  const n = t;
-  BETS[`tot${n}`] = { payout: TOTAL_PAY[n], check: d => dsum(d) === n };
-}
-
-// Specific triples
-for (let i = 1; i <= 6; i++) {
-  const n = i;
-  BETS[`trip${n}`] = { payout: 180, check: d => d[0] === n && d[1] === n && d[2] === n };
-}
-
-// Any triple
-BETS.anyTrip = { payout: 30, check: d => isTrip(d) };
-
-// Specific doubles
-for (let i = 1; i <= 6; i++) {
-  const n = i;
-  BETS[`dbl${n}`] = { payout: 10, check: d => d.filter(x => x === n).length >= 2 };
-}
-
-// Combinations (all 15 pairs of different numbers)
-const COMBOS = [];
-for (let a = 1; a <= 5; a++)
-  for (let b = a+1; b <= 6; b++)
-    COMBOS.push([a, b]);
-
-COMBOS.forEach(([a, b]) => {
-  BETS[`cmb${a}${b}`] = { payout: 5, check: d => d.includes(a) && d.includes(b) };
-});
-
-// Single die (variable payout)
-for (let i = 1; i <= 6; i++) {
-  const n = i;
-  BETS[`sng${n}`] = {
-    check: d => d.includes(n),
-    payoutFn: d => d.filter(x => x === n).length  // 1, 2 or 3
-  };
-}
-
-/* ────────────────────────────────────────────
-   Build DOM of the betting board
-──────────────────────────────────────────── */
-function buildBoard() {
-  const board = document.getElementById('bet-board');
-  board.innerHTML = '';
-
-  // Helper: create a single bet cell
-  function mkCell(id, labelHtml, payoutText, extraClass) {
-    const el = document.createElement('div');
-    el.className = `bet-cell ${extraClass}`;
-    el.id = `bc-${id}`;
-    el.innerHTML = `<div class="cell-label">${labelHtml}</div>
-                    <div class="cell-payout">${payoutText}</div>`;
-    el.onclick = () => placeBet(id);
-    return el;
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    initParticles();
   }
 
-  function addLabel(text) {
-    const d = document.createElement('div');
-    d.className = 'section-label';
-    d.textContent = text;
-    board.appendChild(d);
-  }
-
-  function addRow(cells) {
-    const row = document.createElement('div');
-    row.className = 'board-row';
-    cells.forEach(c => row.appendChild(c));
-    board.appendChild(row);
-  }
-
-  // ── Big / Small ──
-  addLabel('Grande / Piccolo');
-  addRow([
-    mkCell('big',   'BIG<br><small style="font-size:.75em;letter-spacing:1px">11 ~ 17</small>', 'paga 1:1',  'cell-bigsmall'),
-    mkCell('small', 'SMALL<br><small style="font-size:.75em;letter-spacing:1px">4 ~ 10</small>', 'paga 1:1', 'cell-bigsmall')
-  ]);
-
-  // ── Specific totals ──
-  addLabel('Totale Esatto');
-  const totRow = document.createElement('div');
-  totRow.className = 'board-row';
-  for (let t = 4; t <= 17; t++)
-    totRow.appendChild(mkCell(`tot${t}`, `${t}`, `${TOTAL_PAY[t]}:1`, 'cell-total'));
-  board.appendChild(totRow);
-
-  // ── Triples ──
-  addLabel('Tris Specifico · Tris Qualsiasi');
-  const tripRow = document.createElement('div');
-  tripRow.className = 'board-row';
-  for (let i = 1; i <= 6; i++)
-    tripRow.appendChild(mkCell(`trip${i}`, `${i}-${i}-${i}`, '180:1', 'cell-triple'));
-  tripRow.appendChild(mkCell('anyTrip', 'TRIS<br>qualsiasi', '30:1', 'cell-anytriple'));
-  board.appendChild(tripRow);
-
-  // ── Doubles ──
-  addLabel('Doppio Specifico');
-  const dblRow = document.createElement('div');
-  dblRow.className = 'board-row';
-  for (let i = 1; i <= 6; i++)
-    dblRow.appendChild(mkCell(`dbl${i}`, `${i} : ${i}`, '10:1', 'cell-double'));
-  board.appendChild(dblRow);
-
-  // ── Combinations ──
-  addLabel('Combinazione (due valori diversi)');
-  const cRow1 = document.createElement('div');
-  cRow1.className = 'board-row';
-  const cRow2 = document.createElement('div');
-  cRow2.className = 'board-row';
-  COMBOS.forEach(([a, b], idx) => {
-    const cell = mkCell(`cmb${a}${b}`, `${a}+${b}`, '5:1', 'cell-combo');
-    (idx < 8 ? cRow1 : cRow2).appendChild(cell);
-  });
-  board.appendChild(cRow1);
-  board.appendChild(cRow2);
-
-  // ── Single die ──
-  addLabel('Dado Singolo');
-  const sngRow = document.createElement('div');
-  sngRow.className = 'board-row';
-  for (let i = 1; i <= 6; i++)
-    sngRow.appendChild(mkCell(`sng${i}`, `&#${9855 + i};  ${i}`, '1:1 · 2:1 · 3:1', 'cell-single'));
-  board.appendChild(sngRow);
-}
-
-/* ────────────────────────────────────────────
-   Chip selection
-──────────────────────────────────────────── */
-function selectChip(v) {
-  state.chip = v;
-  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
-  document.querySelector(`.chip[data-v="${v}"]`).classList.add('selected');
-}
-
-/* ────────────────────────────────────────────
-   Place / clear bets
-──────────────────────────────────────────── */
-function placeBet(id) {
-  if (state.rolling) return;
-  if (state.chip > state.balance) { showToast('Saldo insufficiente!'); return; }
-  state.bets[id] = (state.bets[id] || 0) + state.chip;
-  state.balance -= state.chip;
-  refreshBalance();
-  refreshCell(id);
-}
-
-function clearBets() {
-  if (state.rolling) return;
-  for (const id in state.bets) state.balance += state.bets[id];
-  state.bets = {};
-  refreshBalance();
-  document.querySelectorAll('.bet-cell').forEach(el => {
-    el.classList.remove('active');
-    const cs = el.querySelector('.chip-stack');
-    if (cs) cs.remove();
-  });
-}
-
-function refreshCell(id) {
-  const el = document.getElementById(`bc-${id}`);
-  if (!el) return;
-  el.classList.add('active');
-  let cs = el.querySelector('.chip-stack');
-  if (!cs) {
-    cs = document.createElement('div');
-    cs.className = 'chip-stack';
-    el.appendChild(cs);
-  }
-  const amt = state.bets[id];
-  cs.style.background = chipColor(amt);
-  cs.style.color = amt >= 25 ? '#fff' : '#222';
-  cs.textContent = amt >= 1000 ? (amt/1000).toFixed(1)+'k' : amt;
-}
-
-function chipColor(v) {
-  if (v >= 500) return '#8e44ad';
-  if (v >= 100) return '#2980b9';
-  if (v >= 25)  return '#27ae60';
-  if (v >= 5)   return '#e74c3c';
-  return '#b0b0b0';
-}
-
-function refreshBalance() {
-  document.getElementById('balance').textContent = state.balance;
-}
-
-/* ────────────────────────────────────────────
-   Roll dice
-──────────────────────────────────────────── */
-function rollDice() {
-  if (state.rolling) return;
-  if (!Object.keys(state.bets).length) { showToast('Piazza almeno una scommessa!'); return; }
-  state.rolling = true;
-  document.getElementById('roll-btn').disabled = true;
-  document.getElementById('dice-sum').textContent = '';
-
-  const dies = [0,1,2].map(i => document.getElementById(`die${i}`));
-  dies.forEach(d => d.classList.add('rolling'));
-
-  // Animate random values during shake
-  let frames = 0;
-  const anim = setInterval(() => {
-    dies.forEach(d => renderDie(d, rnd6()));
-    if (++frames >= 16) clearInterval(anim);
-  }, 52);
-
-  setTimeout(() => {
-    dies.forEach(d => d.classList.remove('rolling'));
-    state.dice = [rnd6(), rnd6(), rnd6()];
-    state.dice.forEach((v, i) => renderDie(dies[i], v));
-    document.getElementById('dice-sum').textContent = `Totale: ${dsum(state.dice)}`;
-    setTimeout(resolveResults, 350);
-  }, 900);
-}
-
-function rnd6() { return Math.floor(Math.random() * 6) + 1; }
-
-/* ────────────────────────────────────────────
-   Resolve results
-──────────────────────────────────────────── */
-function resolveResults() {
-  const d = state.dice;
-  let totalReturn = 0;
-  const winners = [];
-
-  for (const id in state.bets) {
-    const bet  = BETS[id];
-    const stake = state.bets[id];
-    if (!bet) continue;
-
-    let profit = 0;
-    if (bet.payoutFn) {
-      if (bet.check(d)) profit = stake * bet.payoutFn(d);
-    } else {
-      if (bet.check(d)) profit = stake * bet.payout;
+  function initParticles() {
+    particles = [];
+    const count = Math.min(120, Math.floor(W * H / 18000));
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        r: Math.random() * 1.4 + 0.3,
+        a: Math.random() * 0.6 + 0.2
+      });
     }
-
-    if (profit > 0) {
-      totalReturn += stake + profit;   // stake back + profit
-      winners.push(id);
+    blips = [];
+    for (let i = 0; i < 7; i++) {
+      blips.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        life: Math.random() * 100,
+        max: 120 + Math.random() * 60
+      });
     }
   }
 
-  state.balance += totalReturn;
-  refreshBalance();
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
 
-  winners.forEach(id => {
-    const el = document.getElementById(`bc-${id}`);
-    if (el) el.classList.add('winning');
-  });
-
-  showResult(d, totalReturn);
-  addHistory(d);
-
-  setTimeout(() => {
-    document.querySelectorAll('.winning').forEach(el => el.classList.remove('winning'));
-    hideResult();
-    state.bets = {};
-    document.querySelectorAll('.bet-cell').forEach(el => {
-      el.classList.remove('active');
-      const cs = el.querySelector('.chip-stack');
-      if (cs) cs.remove();
+    // particles
+    ctx.fillStyle = '#2cff7a';
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      ctx.globalAlpha = p.a * 0.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
     });
-    state.rolling = false;
-    document.getElementById('roll-btn').disabled = false;
-  }, 3600);
-}
 
-/* ────────────────────────────────────────────
-   Result panel
-──────────────────────────────────────────── */
-const DIE_EMOJI = ['', '⚀','⚁','⚂','⚃','⚄','⚅'];
+    // expanding radar pings
+    blips.forEach(b => {
+      b.life++;
+      if (b.life > b.max) {
+        b.x = Math.random() * W;
+        b.y = Math.random() * H;
+        b.life = 0;
+        b.max = 120 + Math.random() * 60;
+      }
+      const t = b.life / b.max;
+      const radius = t * 60;
+      ctx.globalAlpha = (1 - t) * 0.35;
+      ctx.strokeStyle = '#2cff7a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = (1 - t) * 0.9;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
-function showResult(d, totalReturn) {
-  const s = dsum(d);
-  let tag = isTrip(d) ? `TRIS DI ${d[0]}!` : (s >= 11 ? 'BIG' : 'SMALL');
-
-  document.getElementById('res-dice').textContent    = `${DIE_EMOJI[d[0]]} ${DIE_EMOJI[d[1]]} ${DIE_EMOJI[d[2]]}`;
-  document.getElementById('res-sum').textContent     = s;
-  document.getElementById('res-tag').textContent     = tag;
-
-  const oc = document.getElementById('res-outcome');
-  if (totalReturn > 0) {
-    oc.className = 'result-outcome win';
-    oc.textContent = `HAI VINTO $${totalReturn}!`;
-  } else {
-    oc.className = 'result-outcome lose';
-    oc.textContent = 'Nessuna vincita questa volta.';
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
   }
 
-  document.getElementById('overlay').classList.add('show');
-  document.getElementById('result-panel').classList.add('show');
-}
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
 
-function hideResult() {
-  document.getElementById('overlay').classList.remove('show');
-  document.getElementById('result-panel').classList.remove('show');
-}
-
-/* ────────────────────────────────────────────
-   History
-──────────────────────────────────────────── */
-function addHistory(d) {
-  const s = dsum(d);
-  const item = document.createElement('div');
-  item.className = 'hist-item ' + (isTrip(d) ? 'hist-triple' : s >= 11 ? 'hist-big' : 'hist-small');
-  item.title = isTrip(d) ? `Tris ${d[0]}` : `${s >= 11 ? 'Big' : 'Small'}: ${s}`;
-  item.textContent = s;
-
-  const hist = document.getElementById('history');
-  hist.insertBefore(item, hist.children[1]); // after the label
-  while (hist.children.length > 16) hist.removeChild(hist.lastChild);
-}
-
-/* ────────────────────────────────────────────
-   Minimal toast
-──────────────────────────────────────────── */
-function showToast(msg) {
-  let t = document.getElementById('toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'toast';
-    t.style.cssText = `position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
-      background:#c9a227;color:#000;padding:10px 24px;border-radius:8px;font-weight:bold;
-      z-index:200;font-family:Georgia,serif;letter-spacing:1px;transition:opacity .4s`;
-    document.body.appendChild(t);
+/* ============================================================
+   CLOCK
+   ============================================================ */
+(function(){
+  const el = document.getElementById('top-clock');
+  function tick() {
+    const d = new Date();
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    const ss = String(d.getUTCSeconds()).padStart(2, '0');
+    el.textContent = `${hh}:${mm}:${ss} UTC // ${d.getUTCFullYear()}.${String(d.getUTCMonth()+1).padStart(2,'0')}.${String(d.getUTCDate()).padStart(2,'0')}`;
   }
-  t.textContent = msg;
-  t.style.opacity = '1';
-  clearTimeout(t._to);
-  t._to = setTimeout(() => (t.style.opacity = '0'), 2200);
-}
+  tick();
+  setInterval(tick, 1000);
+})();
 
-/* ────────────────────────────────────────────
-   Init
-──────────────────────────────────────────── */
-buildBoard();
-[1,2,3].forEach(v => renderDie(document.getElementById(`die${v-1}`), v));
-selectChip(5);
+/* ============================================================
+   HERO TITLE — TYPEWRITER + GLITCH
+   ============================================================ */
+(function(){
+  const target = document.getElementById('hero-title');
+  const text = 'NATO // ARCHIVIO STRATEGICO';
+  let i = 0;
+  function type() {
+    if (i <= text.length) {
+      target.innerHTML = text.slice(0, i) + '<span class="cursor"></span>';
+      i++;
+      setTimeout(type, 70 + Math.random() * 60);
+    } else {
+      // glitch occasionale
+      setInterval(() => {
+        if (Math.random() < 0.35) {
+          target.classList.add('glitching');
+          setTimeout(() => target.classList.remove('glitching'), 350);
+        }
+      }, 2200);
+    }
+  }
+  setTimeout(type, 400);
+})();
+
+/* ============================================================
+   INTRO TEXT — TYPEWRITER CHAR BY CHAR
+   ============================================================ */
+(function(){
+  const el = document.getElementById('intro-text');
+  const text = `> CONNESSIONE STABILITA AL DATABASE NATO...
+> ACCESSO CONSENTITO.
+
+La NATO — Organizzazione del Trattato dell'Atlantico del Nord — è la più grande alleanza politico-militare della storia moderna. Nata il 4 aprile 1949 a Washington, riunisce oggi 32 Stati di Europa e Nord America sotto un unico principio: la difesa collettiva.
+
+Non è un esercito unico, non è uno Stato, non è un'organizzazione economica. È un patto. Un patto in cui i firmatari si impegnano a considerare un attacco contro uno di loro come un attacco contro tutti.
+
+Da Reykjavík a Istanbul, da Lisbona ad Helsinki, oltre 950 milioni di cittadini vivono sotto il suo ombrello di sicurezza. Coordina forze armate, condivide intelligence, sviluppa standard comuni — dai calibri delle munizioni alle frequenze radio. E lo fa, formalmente, solo per consenso: ogni decisione richiede l'accordo unanime dei 32 Stati membri.
+
+> AVVIO PROTOCOLLO BRIEFING STORICO...
+> CARICAMENTO ARCHIVIO COMPLETATO.`;
+  let i = 0;
+  function type() {
+    if (i <= text.length) {
+      el.innerHTML = escapeHtml(text.slice(0, i)) + '<span class="blink-cur"></span>';
+      i++;
+      const ch = text[i-1];
+      let delay = 15;
+      if (ch === '\n') delay = 80;
+      if (ch === '.' || ch === ',' || ch === '—') delay = 90;
+      setTimeout(type, delay);
+    } else {
+      el.innerHTML = escapeHtml(text);
+    }
+  }
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  // start once user scrolls near
+  const obs = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      setTimeout(type, 300);
+      obs.disconnect();
+    }
+  }, { threshold: 0.1 });
+  obs.observe(el);
+})();
+
+/* ============================================================
+   TIMELINE INTERATTIVA
+   ============================================================ */
+(function(){
+  const data = {
+    '1949': {
+      h: '04 APRILE 1949 — WASHINGTON D.C.',
+      p: `Dodici paesi firmano il Trattato del Nord Atlantico nell'auditorium dello State Department. USA, Canada, Regno Unito, Francia, Italia, Belgio, Paesi Bassi, Lussemburgo, Norvegia, Danimarca, Islanda e Portogallo. Quattro anni dopo la fine della Seconda Guerra Mondiale, l'Europa è in ginocchio, il blocco sovietico avanza in Polonia, Cecoslovacchia, Ungheria. Il senatore Vandenberg lo definisce «il documento più importante firmato in America dalla Dichiarazione di Indipendenza».`
+    },
+    'cold': {
+      h: '1955-1989 — CORTINA DI FERRO',
+      p: `Nel 1955 nasce il Patto di Varsavia: l'URSS risponde alla NATO con una sua alleanza. L'Europa è divisa in due da un confine militarizzato lungo 7.000 km. Berlino diventa il fronte simbolico, con il Muro eretto nel 1961. Crisi di Cuba, missili Pershing, esercitazioni Able Archer 83 (che la KGB scambiò quasi per un vero attacco). Sotto il livello del mare, sottomarini si seguono per giorni. È la guerra che non si combatte mai — ma che si prepara, ogni giorno, su entrambi i lati.`
+    },
+    'fall': {
+      h: '1989-1991 — IL MURO E IL VUOTO',
+      p: `9 novembre 1989: cade il Muro di Berlino. 1991: si scioglie il Patto di Varsavia. Pochi mesi dopo, scompare la stessa Unione Sovietica. Per la prima volta in 40 anni la NATO non ha un nemico chiaro. Si apre il grande dibattito: deve sciogliersi anche lei? La risposta è no. L'alleanza si reinventa: dalla deterrenza alla "gestione delle crisi". Prima missione fuori area: Bosnia, 1995.`
+    },
+    'east': {
+      h: '1999-2004 — LA NATO VA A EST',
+      p: `1999: entrano Polonia, Repubblica Ceca, Ungheria. 2004: una valanga storica — Estonia, Lettonia, Lituania (ex URSS!), Slovacchia, Slovenia, Romania, Bulgaria. L'alleanza arriva a 50 km da San Pietroburgo. Mosca lo vive come tradimento, nonostante non ci sia mai stato — sostengono gli archivi — un trattato scritto che vietasse l'allargamento. Le radici dell'attuale crisi con la Russia partono da qui.`
+    },
+    'afg': {
+      h: "2001-2021 — AFGHANISTAN, LA PRIMA VOLTA DELL'ARTICOLO 5",
+      p: `12 settembre 2001: per la prima e unica volta nella sua storia, l'Articolo 5 viene invocato. Non per difendere l'Europa dall'Est, ma per difendere gli Stati Uniti colpiti dall'11 settembre. La missione ISAF dura 20 anni: oltre 130.000 soldati di 50+ paesi, più di 3.500 morti tra le forze NATO. Agosto 2021: ritiro caotico da Kabul. È il momento in cui l'alleanza guarda dentro se stessa e si chiede cosa abbia davvero ottenuto.`
+    },
+    'now': {
+      h: '24 FEBBRAIO 2022 — IL RITORNO DELLA STORIA',
+      p: `La Russia invade l'Ucraina. Per la NATO è il risveglio: torna la deterrenza convenzionale, tornano i carri armati sul fianco est. Finlandia (2023) e Svezia (2024) abbandonano due secoli di neutralità e si uniscono all'alleanza, portandola a 32 membri. Il vertice dell'Aia del 2025 fissa un nuovo obiettivo di spesa al 5% del PIL entro il 2035. La domanda non è più "a cosa serve la NATO" ma "siamo pronti?".`
+    }
+  };
+
+  const events = document.querySelectorAll('.tl-event');
+  const detail = document.getElementById('tl-detail');
+
+  function render(id) {
+    const d = data[id];
+    detail.innerHTML = `<h3>${d.h}</h3><p>${d.p}</p>`;
+    detail.style.opacity = 0;
+    requestAnimationFrame(() => {
+      detail.style.transition = 'opacity 0.5s';
+      detail.style.opacity = 1;
+    });
+  }
+
+  events.forEach(e => {
+    e.addEventListener('click', () => {
+      events.forEach(x => x.classList.remove('active'));
+      e.classList.add('active');
+      render(e.dataset.id);
+    });
+    e.addEventListener('mouseenter', () => render(e.dataset.id));
+  });
+
+  render('1949');
+})();
+
+/* ============================================================
+   MAPPA — TOOLTIP
+   ============================================================ */
+(function(){
+  const svg = document.getElementById('nato-map');
+  const tt = document.getElementById('map-tt');
+  const wrap = svg.parentElement;
+  svg.querySelectorAll('.country').forEach(c => {
+    c.addEventListener('mouseenter', e => {
+      tt.textContent = c.dataset.name + (c.classList.contains('member') ? ' // MEMBRO' : '');
+      tt.style.opacity = 1;
+    });
+    c.addEventListener('mousemove', e => {
+      const r = wrap.getBoundingClientRect();
+      tt.style.left = (e.clientX - r.left + 14) + 'px';
+      tt.style.top  = (e.clientY - r.top + 14) + 'px';
+    });
+    c.addEventListener('mouseleave', () => {
+      tt.style.opacity = 0;
+    });
+  });
+})();
+
+/* ============================================================
+   SPESE MILITARI — HUD BARS
+   ============================================================ */
+(function(){
+  // dati indicativi % PIL difesa, stime 2024 da fonti pubbliche NATO
+  const rows = [
+    { c: 'POLONIA',        v: 4.12, max: 5 },
+    { c: 'ESTONIA',        v: 3.43, max: 5 },
+    { c: 'STATI UNITI',    v: 3.38, max: 5 },
+    { c: 'LETTONIA',       v: 3.15, max: 5 },
+    { c: 'GRECIA',         v: 3.08, max: 5 },
+    { c: 'LITUANIA',       v: 2.85, max: 5 },
+    { c: 'REGNO UNITO',    v: 2.33, max: 5 },
+    { c: 'FRANCIA',        v: 2.06, max: 5 },
+    { c: 'GERMANIA',       v: 2.12, max: 5 },
+    { c: 'PAESI BASSI',    v: 2.05, max: 5 },
+    { c: 'ITALIA',         v: 1.49, max: 5, below: true },
+    { c: 'CANADA',         v: 1.37, max: 5, below: true },
+    { c: 'BELGIO',         v: 1.30, max: 5, below: true },
+    { c: 'SPAGNA',         v: 1.28, max: 5, below: true },
+    { c: 'LUSSEMBURGO',    v: 1.29, max: 5, below: true }
+  ];
+
+  const host = document.getElementById('hud-rows');
+  rows.forEach(r => {
+    const pct = (r.v / r.max) * 100;
+    const thrPct = (2 / r.max) * 100;
+    const below = r.v < 2;
+    const row = document.createElement('div');
+    row.className = 'hud-row';
+    row.innerHTML = `
+      <div class="country">${r.c}</div>
+      <div class="hud-bar ${below ? 'below':''}">
+        <div class="fill" data-pct="${pct.toFixed(1)}"></div>
+        <div class="threshold" style="left:${thrPct}%"></div>
+      </div>
+      <div class="hud-val ${below ? 'below':''}">${r.v.toFixed(2)}%</div>
+    `;
+    host.appendChild(row);
+  });
+
+  // animate fills when scrolled into view
+  const obs = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      host.querySelectorAll('.fill').forEach((f, i) => {
+        setTimeout(() => {
+          f.style.width = f.dataset.pct + '%';
+        }, i * 90);
+      });
+      obs.disconnect();
+    }
+  }, { threshold: 0.2 });
+  obs.observe(host);
+})();
+
+/* ============================================================
+   DOSSIERS — MODAL CONTENT
+   ============================================================ */
+(function(){
+  const dossiers = {
+    gladio: {
+      id: 'DOSSIER #1 — NDC-1949-G',
+      cls: 'CLASSIFICAZIONE ORIGINARIA: COSMIC TOP SECRET // STAY-BEHIND',
+      date: '// PERIODO COPERTO: 1949 – 1990',
+      title: 'OPERAZIONE GLADIO',
+      sub: 'La rete dormiente NATO in Europa Occidentale durante la Guerra Fredda',
+      body: `
+        <p><strong>Erano gli uomini che non dovevano esistere.</strong> Pescatori, contadini, insegnanti, ex partigiani, ex repubblichini riconvertiti. Vivevano vite ordinarie nelle valli del Friuli, sui colli toscani, nei paesi sardi. Ma sotto il fienile, in una grotta, sepolto in un giardino, ognuno di loro aveva un <em>nascondiglio</em> — quello che in gergo NATO si chiamava <strong>NASCO</strong>: armi automatiche, esplosivi, radio a onde corte, valuta, mappe topografiche. Pronto a essere dissepolto la mattina dopo l'invasione sovietica.</p>
+
+        <h4>L'idea: resistere dopo aver perso</h4>
+        <p>Subito dopo la firma del Trattato del Nord Atlantico, i comandi alleati elaborano una dottrina semplice e terribile: se i sovietici sfondano in Europa, le forze convenzionali NATO non bastano a fermarli. Verranno occupati interi paesi. E allora, <em>prima</em> dell'occupazione, bisogna lasciare sul posto reti clandestine — gli <em>stay-behind</em> — che facciano ciò che la Resistenza fece ai nazisti: sabotaggio, raccolta informazioni, evacuazione di personale chiave, guerriglia.</p>
+
+        <p>In ogni paese membro la rete prese un nome diverso. In Belgio <em>SDRA8</em>. In Germania occidentale <em>Stay-Behind</em>. In Olanda <em>I&O</em>. In Francia <em>Glaive</em>. In Italia, dal 1956, <strong>Gladio</strong> — dal nome della corta spada dei legionari romani.</p>
+
+        <h4>Italia: il nodo più aggrovigliato</h4>
+        <p>L'Italia era la frontiera. A est il confine jugoslavo, considerato porta di sfondamento sovietica. Il Partito Comunista più forte d'Occidente. La paura, vera o strumentale, che potesse arrivare al governo. Gladio nasce nel 1956 con un accordo segreto fra il Servizio Informazioni Forze Armate (SIFAR) e la CIA. Vengono reclutati — secondo l'inchiesta parlamentare del 1990 — <strong>622 «gladiatori»</strong>, organizzati in 40 unità autonome.</p>
+
+        <p>Ricevevano addestramento al <strong>Centro Addestramento Guastatori di Capo Marrargiu</strong>, in Sardegna: una base costruita dentro un promontorio, accessibile solo via mare o con un'unica strada controllata. Imparavano paracadutismo, comunicazioni cifrate, sabotaggio ferroviario, costruzione di ordigni, sopravvivenza.</p>
+
+        <h4>L'ombra: le stragi</h4>
+        <p>Sarebbe rimasta una storia da spy story, se il 24 ottobre 1990 il Presidente del Consiglio <strong>Giulio Andreotti</strong> non avesse rivelato l'esistenza della struttura in un'informativa al Parlamento. Da quel momento, Gladio diventa il sospetto archetipico di ogni vicenda oscura della Repubblica.</p>
+
+        <p>Le inchieste — Felice Casson a Venezia, Guido Salvini a Milano — avanzano l'ipotesi di una <em>«strategia della tensione»</em>: una parte di Gladio, o suoi uomini, o ambienti contigui, avrebbero partecipato o coperto attentati di matrice neofascista per spostare a destra l'asse politico del paese e bloccare ogni avanzata della sinistra. <em>Piazza Fontana</em> (1969), <em>Piazza della Loggia</em> (1974), <em>Italicus</em> (1974), la <em>strage di Bologna</em> (1980). La giustizia ha condannato esecutori neri, ha riconosciuto «depistaggi» di apparati dello Stato; il legame diretto con Gladio è invece rimasto, in sede giudiziaria, ipotesi indiziaria non confermata.</p>
+
+        <h4>Cosa resta</h4>
+        <p>Nel 1990 la NATO confermò ufficialmente l'esistenza delle reti stay-behind in tutta l'Europa occidentale. Vennero smantellate. Restano archivi sigillati — molti dei quali ancora oggi consultabili solo parzialmente — restano memorie di vecchi gladiatori che non hanno mai parlato, e resta una domanda che la storiografia italiana continua a porsi: dove finisce la legittima preparazione difensiva e dove comincia l'eversione clandestina dentro lo Stato?</p>
+
+        <p><strong>Gladio rimane il dossier in cui la Guerra Fredda smette di essere lontana e diventa parte della nostra storia interna.</strong></p>
+      `
+    },
+
+    alfabeto: {
+      id: 'DOSSIER #2 — NDC-1956-A',
+      cls: 'CLASSIFICAZIONE: UNCLASSIFIED // STANDARD ICAO/NATO',
+      date: '// ENTRATA IN VIGORE: 1° MARZO 1956',
+      title: 'L\'ALFABETO FONETICO NATO',
+      sub: 'Come Alfa Bravo Charlie Delta è diventato la lingua mondiale dell\'emergenza',
+      body: `
+        <p><strong>Ascoltate una qualsiasi torre di controllo nel mondo. La polizia di New York fermare un'auto sospetta. Un addetto di un call center confermare un codice fiscale per telefono. Una guardia costiera coordinare un soccorso in mare. Sentirete sempre le stesse parole: <em>Alfa, Bravo, Charlie, Delta…</em> </strong> Pochi sanno che è un alfabeto militare. Ancora meno sanno che è un alfabeto <em>NATO</em>.</p>
+
+        <h4>Il problema: «B» e «P» suonano uguali sotto le bombe</h4>
+        <p>Durante la Seconda Guerra Mondiale, i piloti alleati avevano alfabeti diversi a seconda della loro nazionalità. Gli americani dicevano <em>«Able, Baker, Charlie»</em>. I britannici della RAF, fino a un certo punto, usavano <em>«Apple, Beer, Charlie»</em>. I marinai un altro ancora. Quando un convoglio americano e una squadra inglese dovevano comunicare via radio, regnava il caos. E sulla radio di un caccia colpito, con il rumore del motore, l'antenna mezzo bruciata e l'adrenalina, una <em>B</em> e una <em>P</em> potevano costare un equipaggio.</p>
+
+        <h4>La caccia all'alfabeto perfetto</h4>
+        <p>Dopo la guerra, la <strong>NATO</strong> e l'<strong>ICAO</strong> (l'organizzazione internazionale dell'aviazione civile) decidono di affrontare il problema una volta per tutte. Tra il 1948 e il 1955 si lancia uno dei più curiosi esperimenti di linguistica applicata della storia: si testano centinaia di parole, in stanze rumorose, su radio di scarsa qualità, davanti a interlocutori di lingue diverse — francofoni, ispanofoni, anglofoni — e si misura statisticamente la percentuale di errori di comprensione.</p>
+
+        <p>Il criterio era brutalmente pragmatico: ogni parola doveva (1) essere riconoscibile anche con interferenze pesanti, (2) non assomigliare a nessun'altra parola dell'alfabeto, (3) essere pronunciabile da parlanti di lingue diverse senza distorsioni gravi, (4) iniziare con la lettera assegnata anche dopo l'inevitabile semplificazione fonetica.</p>
+
+        <h4>Il risultato, congelato nel 1956</h4>
+        <p>Il 1° marzo 1956 entra in vigore il <em>NATO Phonetic Alphabet</em>, codificato nello <strong>STANAG 5034</strong>. È l'alfabeto che usiamo ancora oggi, immutato:</p>
+
+        <p><strong>A</strong>lfa · <strong>B</strong>ravo · <strong>C</strong>harlie · <strong>D</strong>elta · <strong>E</strong>cho · <strong>F</strong>oxtrot · <strong>G</strong>olf · <strong>H</strong>otel · <strong>I</strong>ndia · <strong>J</strong>uliett · <strong>K</strong>ilo · <strong>L</strong>ima · <strong>M</strong>ike · <strong>N</strong>ovember · <strong>O</strong>scar · <strong>P</strong>apa · <strong>Q</strong>uebec · <strong>R</strong>omeo · <strong>S</strong>ierra · <strong>T</strong>ango · <strong>U</strong>niform · <strong>V</strong>ictor · <strong>W</strong>hiskey · <strong>X</strong>-ray · <strong>Y</strong>ankee · <strong>Z</strong>ulu.</p>
+
+        <p>Notare due dettagli: <em>Alfa</em> con la <em>f</em> (non Alpha) e <em>Juliett</em> con due <em>t</em>. Sono scelte deliberate: in alcune lingue romanze il digramma <em>ph</em> rischia di essere letto come una /p/, perdendo la <em>f</em>; e <em>Juliet</em> con una sola <em>t</em>, in francese, viene pronunciato senza la finale, accorciandosi pericolosamente.</p>
+
+        <h4>L'invasione silenziosa</h4>
+        <p>L'aspetto più affascinante è ciò che è successo dopo. La NATO aveva creato uno standard militare. Ma <em>essendo l'unico alfabeto fonetico veramente internazionale che funzionasse</em>, si è imposto ovunque: aviazione civile (ICAO lo adotta integralmente), marina mercantile, controllo del traffico aereo, polizia di mezzo mondo, vigili del fuoco, servizi d'emergenza, banche, call center, persino — in versione adattata — film e serie TV per dare un tono «professionale» ai protagonisti.</p>
+
+        <p>Quando un operatore vi chiede al telefono «mi confermi il codice <em>Bravo-7-Charlie</em>?», sta usando, senza saperlo, una procedura inventata in funzione anti-sovietica al quartier generale di un'alleanza militare. È forse l'<strong>oggetto culturale NATO più diffuso al mondo</strong>, e quasi nessuno lo sa.</p>
+      `
+    },
+
+    ndc: {
+      id: 'DOSSIER #3 — NDC-1951-R',
+      cls: 'CLASSIFICAZIONE: ISTITUZIONE UFFICIALE NATO',
+      date: '// FONDAZIONE: 19 NOVEMBRE 1951 — PARIGI',
+      title: 'NATO DEFENSE COLLEGE',
+      sub: 'L\'università strategica dell\'Alleanza, nel cuore di Roma',
+      body: `
+        <p><strong>Cesano, periferia nord di Roma. Un comprensorio militare circondato da pini marittimi. All'ingresso, una garitta, una sbarra, una bandiera blu con la rosa dei venti. Non c'è un'insegna luminosa, non c'è un sito che faccia pubblicità. Eppure dentro, in questo momento, decine di colonnelli, ammiragli e diplomatici di trenta paesi stanno discutendo — in inglese, attorno a un tavolo a U — di cosa farebbe la NATO se la Cina invadesse Taiwan domani mattina.</strong></p>
+
+        <h4>L'idea di Eisenhower</h4>
+        <p>L'istituzione nasce nel 1951 da un'intuizione di <strong>Dwight D. Eisenhower</strong>, allora SACEUR. Eisenhower si era accorto di un problema banale e drammatico: gli ufficiali superiori dei paesi NATO, formati ognuno nelle accademie nazionali, parlavano lingue militari diverse. Non solo letteralmente, ma <em>concettualmente</em>: un colonnello francese aveva una dottrina, un colonnello tedesco un'altra, un americano un'altra ancora. In una crisi reale, dovevano combattere insieme. Bisognava insegnargli, da civili, a pensare insieme.</p>
+
+        <p>Il college viene fondato a Parigi il 19 novembre 1951. Resta lì fino al 1966, quando il presidente <strong>Charles De Gaulle</strong> espelle dal territorio francese tutti i comandi NATO. In poche settimane, il college si trasferisce a Roma — nella nuova sede del Foro Italico, costruita appositamente. Dal 1999 occupa il moderno edificio della Caserma Giuseppe Pasquale Lavorgna a Cecchignola.</p>
+
+        <h4>Cosa si fa lì dentro</h4>
+        <p>Il corso ammiraglio si chiama <strong>Senior Course</strong> e dura circa cinque mesi e mezzo. Vi partecipano ogni anno circa 90 studenti — tutti ufficiali di grado uguale o superiore al colonnello, diplomatici di rango di consigliere o ministro plenipotenziario, alti funzionari civili dei ministeri della Difesa. Età media: 45 anni. Tutti hanno già una carriera importante alle spalle. Tutti, statisticamente, ne avranno una ancora più importante davanti: il NDC è notoriamente l'<em>antechambre</em> dei vertici nazionali della difesa.</p>
+
+        <p>La didattica non è quella di un'accademia militare. Non si addestra alla guerra. Si <em>pensa</em> alla guerra, alla pace, alla deterrenza, alle crisi. Si studiano i grandi temi strategici: equilibri di potenza globali, controllo degli armamenti, terrorismo, cyber-difesa, sicurezza energetica, fianco sud (Mediterraneo, Nord Africa), fianco est (Russia, Baltico). Si fanno simulazioni di crisi che durano giorni, in cui ogni studente impersona un ministro, un comandante, un ambasciatore.</p>
+
+        <h4>Il fattore umano</h4>
+        <p>Ma la parte più importante, ammettono tutti i veterani, non è l'aula. Sono le sere. I viaggi di studio — il college organizza missioni a Washington, Bruxelles, Mons, Ankara, Tbilisi, e capitali del cosiddetto <em>Mediterranean Dialogue</em> come Tunisi, Amman, Il Cairo. Sono i pranzi nei quali un colonnello rumeno racconta a un comandante italiano cosa significa avere il confine con l'Ucraina, e un capitano di vascello turco spiega cosa pensa davvero il suo governo dello Stretto dei Dardanelli.</p>
+
+        <p>L'idea, vecchia di settant'anni e mai smentita, è che dopo aver passato cinque mesi insieme questi ufficiali si chiameranno per nome per il resto della loro carriera. E nel giorno di una crisi reale — di una telefonata alle tre di notte tra capi di stato maggiore — sapere che dall'altra parte non c'è una funzione ma una persona, fa la differenza.</p>
+
+        <h4>Roma, invisibile</h4>
+        <p>Camminando per i Parioli o per la Cecchignola difficilmente vi accorgerete della presenza del college. Non fa eventi pubblici, non rilascia lauree spendibili nel mercato civile, non ha studenti italiani in numero significativo. Eppure dentro quelle aule sono passati i comandanti supremi degli eserciti di mezzo mondo. È forse l'istituzione strategicamente più importante che la maggior parte dei romani non ha mai sentito nominare.</p>
+      `
+    },
+
+    duepercento: {
+      id: 'DOSSIER #4 — NDC-2014-W',
+      cls: 'CLASSIFICAZIONE: ANALISI POLITICA APERTA',
+      date: '// VERTICE DI NEWPORT, 4-5 SETTEMBRE 2014',
+      title: 'IL PRINCIPIO DEL 2%',
+      sub: 'La regola che (quasi) nessuno rispetta e che tiene in tensione l\'Alleanza',
+      body: `
+        <p><strong>«Lo dirò molto chiaramente: gli Stati Uniti non difenderanno paesi che non pagano la loro quota. Anzi, incoraggerei la Russia a fare quello che diavolo vuole con loro.»</strong> Quando Donald Trump pronuncia queste parole a un comizio in South Carolina nel febbraio 2024, in Europa esplode il panico. Ma dietro la provocazione c'è una questione vecchia di sessant'anni, formalizzata in <em>una sola riga</em> firmata da tutti i 28 capi di Stato e di governo NATO al vertice di Newport, in Galles, nel 2014.</p>
+
+        <h4>La nascita della regola</h4>
+        <p>Il principio del 2% non è un articolo del Trattato di Washington. Il Trattato del 1949 non parla di soldi. Per decenni la questione del «quanto spende ciascuno» era stata lasciata al galateo. Ma nel 2014, mentre la Russia annette la Crimea e armi spuntano nel Donbass, gli alleati si guardano negli occhi: la maggior parte degli eserciti europei è in rovina, ridotta dopo trent'anni di dividendo della pace. Il bilancio della Bundeswehr fa ridere, l'esercito belga ha più generali che carri armati funzionanti, l'aviazione olandese ha smantellato i suoi sottomarini.</p>
+
+        <p>Al <strong>Wales Summit</strong> i leader si impegnano formalmente, con una <em>Defence Investment Pledge</em>, a portare la spesa per la difesa <strong>al 2% del PIL entro un decennio</strong>, dedicandone almeno il 20% a investimenti in equipaggiamenti maggiori. È un compromesso politico, non un obbligo giuridico. Non ci sono sanzioni per chi non lo rispetta. Ma è, da quel momento, la <em>metrica della serietà</em> con cui ogni alleato viene giudicato.</p>
+
+        <h4>I conti che non tornano</h4>
+        <p>Dieci anni dopo, nel 2024, la situazione è paradossale. Da una parte, è successo qualcosa di storico: <strong>23 paesi su 32</strong> rispettano il 2%. Mai successo prima. Dall'altra: nove paesi sono ancora sotto la soglia, e fra questi figurano economie pesantissime — <em>Italia</em> (1,49%), <em>Canada</em> (1,37%), <em>Belgio, Spagna, Lussemburgo</em>. Ovvero, alcuni dei paesi più ricchi dell'alleanza spendono <em>proporzionalmente</em> meno dei più poveri.</p>
+
+        <p>Sul fronte opposto, i paesi del fianco est — quelli che la Russia ce l'hanno alla porta di casa — corrono. La <strong>Polonia</strong> spende oltre il <strong>4%</strong> del PIL, più dello stesso PIL militare degli Stati Uniti in percentuale. Estonia, Lettonia, Lituania, Finlandia, tutti ben sopra il 3%. Non per ideologia: per geografia.</p>
+
+        <h4>L'effetto Trump (e l'effetto Ucraina)</h4>
+        <p>Donald Trump, nel suo primo mandato (2017-2021), aveva trasformato il 2% nella sua battaglia personale. Lo brandiva in ogni vertice, accusando gli alleati di «approfittare» dell'America. Molti europei lo descrivevano in privato come volgare e ricattatorio. In pubblico, però, cominciarono a spendere. Quando Trump torna alla Casa Bianca nel 2025, l'allarme è massimo: l'amministrazione fa capire che un attacco russo a un paese che non rispetta la quota non riceverebbe, automaticamente, la copertura americana — un'interpretazione drastica e per molti studiosi giuridicamente insostenibile dell'Articolo 5, ma politicamente devastante.</p>
+
+        <p>Anche l'invasione russa dell'Ucraina nel 2022 ha cambiato i calcoli. Improvvisamente la guerra in Europa non è uno scenario da war-game, è una pagina sulle gazzette ogni mattina. Berlino annuncia un fondo straordinario da 100 miliardi per la difesa. Varsavia ordina centinaia di carri Abrams e K2 sudcoreani. Stoccolma e Helsinki entrano nell'alleanza.</p>
+
+        <h4>La nuova asticella: 5%</h4>
+        <p>Al <strong>vertice dell'Aia del giugno 2025</strong>, sotto pressione americana e di fronte alla guerra di logoramento in Ucraina, gli alleati alzano la posta: nuovo target <strong>5% del PIL entro il 2035</strong> — di cui 3,5% in spesa militare in senso stretto e 1,5% in sicurezza allargata (infrastrutture critiche, cybersicurezza, mobilità militare). È un numero enorme. Per molti paesi europei significherebbe raddoppiare o triplicare il bilancio della difesa, sottraendo risorse a sanità, scuola, pensioni.</p>
+
+        <h4>Il vero motivo per cui è importante</h4>
+        <p>Il 2% — o il 5% — non è soltanto una questione contabile. È il termometro di una domanda più profonda: <em>l'Europa è disposta a difendersi sul serio, o continua a sperare che lo facciano gli americani?</em> Per settant'anni la risposta implicita è stata la seconda. La generazione attuale — quella che vede la Russia in Ucraina, la Cina muoversi nel Pacifico, gli USA distratti e divisi — è la prima a dover dare una risposta diversa.</p>
+
+        <p><strong>Il principio del 2% rimane, per questo, il dossier più politico, più scomodo e più rivelatore dentro l'Alleanza Atlantica.</strong></p>
+      `
+    }
+  };
+
+  const modal = document.getElementById('modal');
+  const closeBtn = document.getElementById('doc-close');
+  const titleEl = document.getElementById('doc-title');
+  const subEl = document.getElementById('doc-subtitle');
+  const bodyEl = document.getElementById('doc-body');
+  const idEl = document.getElementById('doc-h-id');
+  const clsEl = document.getElementById('doc-h-class');
+  const dateEl = document.getElementById('doc-h-date');
+
+  document.querySelectorAll('.dossier-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const key = card.dataset.dossier;
+      const d = dossiers[key];
+      if (!d) return;
+      idEl.textContent = d.id;
+      clsEl.textContent = d.cls;
+      dateEl.textContent = d.date;
+      titleEl.textContent = d.title;
+      subEl.textContent = d.sub;
+      bodyEl.innerHTML = d.body;
+      modal.classList.add('active');
+      modal.scrollTop = 0;
+      // re-trigger stamp animations
+      document.querySelectorAll('.doc-stamp').forEach(s => {
+        s.style.animation = 'none';
+        s.offsetHeight;
+        s.style.animation = '';
+      });
+    });
+  });
+
+  function close() { modal.classList.remove('active'); }
+  closeBtn.addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+
 </script>
 </body>
 </html>
